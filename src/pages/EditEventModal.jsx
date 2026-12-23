@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import "../styles/editeventmodal.css";
 function toDateTimeLocal(value) {
   if (!value) return "";
@@ -23,28 +23,15 @@ export default function EditEventModal({
   onSave,
   onDelete,
 }) {
-  const [formData, setFormData] = useState({
-    title: "",
-    event_type: "other",
-    start_time: "",
-    end_time: "",
-    description: "",
-    location: "",
-  });
-
-  const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    setFormData({
-      title: event.title ?? "",
+  const [formData, setFormData] = useState(()=>({      title: event.title ?? "",
       event_type: event.event_type ?? "other",
       start_time: toDateTimeLocal(event.start_time),
       end_time: toDateTimeLocal(event.end_time),
       description: event.description ?? "",
       location: event.location ?? "",
-    });
-  }, [event]);
+  }));
+  const [saving,setSaving] = useState(false);
+  const [deleting,setDeleting] = useState(false);
 
   function handleChange(e) {
     const { name, value } = e.target;

@@ -28,7 +28,7 @@ const HEADINGS = [
   "awards", "activities", "leadership",
   "volunteer experience", "summary",
   "professional summary", "profile",
-  "additional information", "interests"
+  "additional information", "interests", "languages", "professional skills", "volunteering", "leadership experience"
 ];
 
 function heading(line) {
@@ -367,6 +367,15 @@ export async function parseAutofillResume(text) {
     email: contactMatch(text, data.profile?.email, EMAIL_RE),
     phone: contactMatch(text, data.profile?.phone, PHONE_RE),
     location: clean(data.profile?.location),
+    addressLine1: text.match(/^address\s*:\s*(.+)$/im)?.[1]?.trim() || "",
+    website: text.match(/(?:portfolio|website)\s*:\s*(https?:\/\/[^\s]+)/i)?.[1] || "",
+    professionalSkills:getSection(text,["professional skills"]).join("\n"),
+    technicalSkills:getSection(text,["technical skills"]).join("\n"),
+    certificationNotes:getSection(text,["certifications"]).join("\n"),
+    awards:getSection(text,["awards"]).join("\n"),
+    leadership:getSection(text,["leadership","leadership experience"]).join("\n"),
+    volunteering:getSection(text,["volunteer experience","volunteering"]).join("\n"),
+    languages:getSection(text,["languages"]).join("\n"),
     linkedin,
     github,
     education: (data.education || []).map(parseEducation),

@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "Offerly",
   "version": "1.0.3",
+  "version_name": "1.0.3-connect",
   "description": "Fill basic information, attach your resume, and draft tailored application answers.",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -13,20 +14,24 @@
     "sidePanel"
   ],
   "icons": {
-  "16": "offerly.png",
-  "32": "offerly.png",
-  "48": "offerly.png",
-  "128": "offerly.png"
-},
+    "16": "mark-16.png",
+    "32": "mark-32.png",
+    "48": "mark-48.png",
+    "128": "mark-128.png"
+  },
   "host_permissions": [
-    "<all_urls>"
+    "https://*/*"
   ],
   "content_scripts": [
     {
       "matches": [
         "https://*/*"
       ],
+      "exclude_matches": [
+        "https://mail.google.com/*"
+      ],
       "js": [
+        "submission.js",
         "questionDrafts.js"
       ],
       "run_at": "document_idle",
@@ -38,10 +43,18 @@
     "service_worker": "background.js"
   },
   "action": {
-  "default_title": "Open Offerly Side Panel",
-  "default_icon": {
-    "16": "offerly.png",
-    "32": "offerly.png"
+    "default_title": "Open Offerly Side Panel",
+    "default_icon": {
+      "16": "mark-16.png",
+      "32": "mark-32.png"
+    }
+  },
+  "optional_permissions": [
+    "identity"
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://offerlyjob.com/*"
+    ]
   }
-}
 }

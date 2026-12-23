@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
 import { supabase } from "../lib/supabaseClient";
 import "../styles/application-import.css";
@@ -231,7 +231,7 @@ export default function ImportApplications({
     ];
   }, [rows, mapping.status]);
 
-  function resolvedStatus(value) {
+  const resolvedStatus = useCallback(value => {
     if (Object.prototype.hasOwnProperty.call(statusMapping, value)) {
       return statusMapping[value];
     }
@@ -239,7 +239,7 @@ export default function ImportApplications({
     return STATUSES.find(
       status => normalize(status) === normalize(value)
     ) || "";
-  }
+  },[statusMapping]);
 
   const preview = useMemo(() => {
     const seen = new Set(applications.map(duplicateKey));
@@ -317,7 +317,7 @@ export default function ImportApplications({
   }, [
     rows,
     mapping,
-    statusMapping,
+    resolvedStatus,
     defaultStatus,
     dateFormat,
     applications,

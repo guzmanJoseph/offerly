@@ -1,0 +1,7 @@
+name = "offerly-inbox"
+main = "index.js"
+compatibility_date = "2026-01-01"
+workers_dev = false
+[vars]
+INBOX_DOMAIN = "inbox.offerlyjob.com"
+INBOX_URL = "https://cezdzqaayzlalspukapl.supabase.co/functions/v1/inbox"

@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Offerly</title>
   <link rel="stylesheet" href="sidepanel.css" />
+  <link rel="stylesheet" href="connect.css" />
 </head>
 
 <body>
   <div class="app-shell">
     <header class="app-header">
       <div class="brand">
-        <img src="offerly.png" alt="" class="logo" />
+        <img src="mark-128.png" alt="" class="logo" />
         <div>
           <h1>Offerly</h1>
           <p>Your application assistant</p>
@@ -46,6 +47,7 @@
           autocomplete="current-password"
         />
 
+        <button id="webConnect" type="button" class="primary-button" hidden>Connect to Offerly</button>
         <button id="loginBtn" type="button" class="primary-button">
           Log in
         </button>
@@ -54,6 +56,17 @@
       </section>
 
       <section id="saveView" class="hidden">
+        <div id="workflow" hidden>
+          <small id="flowStep"></small>
+          <strong id="flowJob"></strong>
+          <p id="flowHelp"></p>
+          <button id="pauseFill" type="button" hidden>Pause autofill</button>
+          <button id="flowBack" type="button" hidden>Review application details</button>
+        </div>
+        <div id="submissionAction" hidden>
+          <p>Already submitted on the employer’s site?</p>
+          <button id="markAppliedBtn" type="button" class="mark-applied-btn" disabled>I submitted my application</button>
+        </div>
         <section class="panel-card job-card">
           <div class="card-topline">
             <h2>Current application</h2>
@@ -88,6 +101,24 @@
             Fill basic details and attach your default résumé.
           </p>
 
+          <div id="guidedOptions" hidden>
+            <button id="guidedStart" type="button" class="primary-button">Start autofill</button>
+            <small id="guidedNote">Offerly fills each application page. Review your answers before submitting.</small>
+          </div>
+          <details class="autofill-settings">
+            <summary>Autofill settings</summary>
+          <div class="career-picker">
+            <label for="careerChoice">Career profile</label>
+            <select id="careerChoice"><option value="">Shared profile</option></select>
+            <p id="careerNote" role="status"></p>
+            <label for="phoneOverride">Phone country · optional override</label>
+            <input id="phoneOverride" placeholder="Use profile or enter country, e.g. US" autocomplete="off" maxlength="65">
+            <label for="resumeChoice">Résumé to attach</label>
+            <select id="resumeChoice"><option value="none">Do not attach</option></select>
+          </div>
+            <label id="workdayOptions" hidden><input type="checkbox" id="replaceWorkday" checked> Replace existing Workday profile fields</label>
+            <label><input type="checkbox" id="autoRecruiter"> Find a recruiter after submission (~1.25 credits + 1 AI draft)</label>
+          </details>
           <button
             id="autofillBtn"
             type="button"
@@ -100,8 +131,8 @@
 
           <section id="fillResults" class="fill-results" hidden>
             <div class="card-topline">
-              <h3>Filled this time</h3>
-              <span id="fillCount" class="count"></span>
+              <h3>Application check</h3>
+              <span id="fillCount" class="count" aria-live="polite"></span>
             </div>
             <ul id="filledFields"></ul>
           </section>
@@ -112,17 +143,14 @@
         <section class="panel-card submission-card">
           <div>
             <h2>Finished applying?</h2>
-            <p id="appliedHint" class="applied-hint">
+            <section id="connectResults" hidden></section>
+          <div id="manualRecruiter"></div>
+          <p id="recruiterResult" role="status"></p>
+          <a hidden id="findConnections" target="_blank" rel="noreferrer">Find connections</a>
+          <p id="appliedHint" class="applied-hint">
               Submit on the employer’s site, then update your tracker.
             </p>
           </div>
-
-          <button
-            id="markAppliedBtn"
-            type="button"
-            class="mark-applied-btn"
-            disabled
-          >✓ Mark as Applied</button>
 
           <button
             id="notNowBtn"
@@ -143,6 +171,9 @@
     </main>
   </div>
 
+  <script src="submission.js"></script>
+  <script src="link.js"></script>
+  <script src="careerPanel.js"></script>
   <script src="popup.js"></script>
   <script src="dropdownDriver.js"></script>
   <script src="smartAnswers.js"></script>

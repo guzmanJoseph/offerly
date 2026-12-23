@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildGmailQuery, currentMessage, isRecruitingCandidate } from '../supabase/functions/scan-gmail/filter.ts';
-import { canAutoUpdate, classifyEmailWithAI, validateClassification } from '../supabase/functions/scan-gmail/classifier.ts';
+import { canAutoUpdate, classifyLocally, validateClassification } from '../supabase/functions/scan-gmail/classifier.ts';
 import { findMatchingApplication, statusDecision, updateApplicationStatus } from '../supabase/functions/scan-gmail/applications.ts';
 import { searchGmailMessages } from '../supabase/functions/scan-gmail/gmail.ts';
 import type { ApplicationRecord, ClassificationResult, GmailEmail } from '../supabase/functions/scan-gmail/types.ts';
@@ -74,25 +74,11 @@ test('Gmail pagination retrieves beyond first page', async () => {
   };
   try { assert.deepEqual(await searchGmailMessages('token', 'query'), ['1', '2']); } finally { globalThis.fetch = original; }
 });
-test('keyword phrase does not bypass model extraction', async () => {
-  const original = globalThis.fetch;
-  (globalThis as any).Deno = { env: { get: () => 'test' } };
-  let calls = 0;
-  globalThis.fetch = async (_url, init) => {
-    calls++;
-    const request = JSON.parse(String(init?.body));
-    assert.equal(request.text.format.type, 'json_schema');
-    return Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(event) }] }] });
-  };
-  try { assert.deepEqual(await classifyEmailWithAI(email), event); assert.equal(calls, 1); }
-  finally { globalThis.fetch = original; delete (globalThis as any).Deno; }
-});
-test('classifier API failure is not labeled unrelated', async () => {
-  const original = globalThis.fetch;
-  (globalThis as any).Deno = { env: { get: () => 'test' } };
-  globalThis.fetch = async () => new Response('', { status: 429 });
-  try { await assert.rejects(classifyEmailWithAI(email), /429/); }
-  finally { globalThis.fetch = original; delete (globalThis as any).Deno; }
+test('local invitation is review-only and conflicting events remain unresolved',()=>{
+  const suggestion=classifyLocally(email);
+  assert.equal(suggestion.eventType,"Interview");
+  assert.equal(canAutoUpdate(suggestion,email),false);
+  assert.equal(classifyLocally({...email,body:email.body+" Please complete your assessment."}).evidence,"");
 });
 test('concurrent application edit triggers retry without mutating in-memory state', async () => {
   const candidate = { ...app };

@@ -41,7 +41,7 @@ test('ignored emails persist and do not call AI or fetch full message on next ru
     assert.equal((await syncSingleGmailAccount(db, connection)).success, true);
     assert.ok(db.stats[0].last_synced_at);
     await syncSingleGmailAccount(db, connection);
-    assert.equal(modelCalls, 1); assert.equal(messageCalls, 1);
+    assert.equal(modelCalls, 0); assert.equal(messageCalls, 1);
     assert.equal(db.rows.get('m').outcome, 'ignored');
   });
 });
@@ -55,15 +55,16 @@ test('failed Gmail fetch does not advance checkpoint', async () => {
     assert.equal(db.rows.size, 0);
   });
 });
-test('failed AI call does not advance checkpoint or cache unrelated outcome', async () => {
+test('rejection remains review-only without AI access', async () => {
   const db = database();
   await withNetwork(url => url.includes('oauth2') ? Response.json({ access_token: 'token' })
     : url.includes('/messages?') ? Response.json({ messages: [{ id: 'm' }] })
     : url.includes('/messages/m') ? Response.json(mail('We have decided to pursue other candidates.'))
     : new Response('', { status: 429 }), async () => {
     const result = await syncSingleGmailAccount(db, connection);
-    assert.equal(result.success, false); assert.equal(db.stats[0].last_synced_at, undefined);
-    assert.equal(db.rows.size, 0);
+    assert.equal(result.success,true);
+    assert.equal(db.rows.get("m").outcome,"needs_review");
+    assert.equal(db.rows.get("m").classification.eventType,"Rejected");
   });
 });
 test('ambiguous candidate is durably queued for review without application mutation', async () => {

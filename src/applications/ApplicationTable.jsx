@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { FiEdit2, FiTrash2 } from "react-icons/fi";
 import StatusBadge from "./StatusBadge";
 
@@ -31,7 +32,7 @@ export default function ApplicationTable({
 
                         <tr key={app.id}>
 
-                            <td>{app.company}</td>
+                            <td>{app.company}<br/><Link className="connect-link" to={"/networking?application=" + encodeURIComponent(app.id)}>Find connections</Link></td>
 
                             <td>{app.role}</td>
 
@@ -39,7 +40,7 @@ export default function ApplicationTable({
                                 <StatusBadge status={app.status} />
                             </td>
 
-                            <td>{app.date_applied}</td>
+                            <td style={{whiteSpace:"nowrap"}}>{app.date_applied}</td>
 
                             <td>{app.location}</td>
 

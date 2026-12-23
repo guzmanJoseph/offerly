@@ -15,7 +15,7 @@
 
   if (!button) return;
 
-  button.textContent = "Fill basic info";
+  button.textContent = "Autofill application";
 
   function setStatus(message) {
     if (statusElement) statusElement.textContent = message;
@@ -63,6 +63,17 @@
       );
     }
 
+    // Match the employer and title as a pair. Do not guess between concurrent roles.
+    const jobs=Array.isArray(profile.experience)?profile.experience.filter(row=>row?.company||row?.jobTitle):[];
+    const dated=jobs.map(row=>{
+      const end=String(row.endDate||"").trim();
+      const match=end.match(/^(0?[1-9]|1[0-2])\/(\d{4})$/);
+      const order=/^(present|current)$/i.test(end)?Infinity:match?Number(match[2])*12+Number(match[1]):null;
+      return {row,order};
+    });
+    const latest=dated.length===1?dated:dated.filter(item=>dated.every(other=>other.order!==null && item.order>=other.order));
+    const recent=latest.length===1?latest[0].row:{};
+
     const educationEntries = Array.isArray(profile.education)
       ? profile.education.filter(entry =>
           entry &&
@@ -82,6 +93,7 @@
       preferredName: profile.preferredName,
       email: profile.email,
       phone: profile.phone,
+      phoneCountry: profile.phoneCountry,
       addressLine1: profile.addressLine1,
       addressLine2: profile.addressLine2,
       city: profile.city,
@@ -91,6 +103,10 @@
       linkedin: profile.linkedin,
       github: profile.github,
       website: profile.website,
+      recentCompany:recent.company,
+      recentTitle:recent.jobTitle,
+      experience:jobs.slice(0,30).map(row=>({company:row.company,jobTitle:row.jobTitle})),
+      skills:profile.skills,
       school: education.school,
       degreeType: education.degreeType,
       major: education.degree,
@@ -98,7 +114,10 @@
     };
   }
 
-  async function fillBasicFields(profile) {
+  async function fillBasicFields(profile,replace=false,expected) {
+    const overwrite=replace===true&&/^[\w-]+\.wd\d+\.myworkdayjobs\.com$/.test(location.hostname);
+    const blocked = () => (expected&&globalThis.offerlySubmission.identity(location.href)!==expected)||globalThis.offerlySubmission.signingIn(document);
+    if (blocked()) return {paused:true};
     const pause = ms =>
       new Promise(resolve => setTimeout(resolve, ms));
 
@@ -113,6 +132,7 @@
 
     const values = {
       ...profile,
+      today: [new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,"0"),String(new Date().getDate()).padStart(2,"0")].join("-"),
       fullName:
         profile.firstName && profile.lastName
           ? `${profile.firstName} ${profile.lastName}`
@@ -120,6 +140,10 @@
     };
 
     const aliases = {
+      today:["today s date","please enter today s date","enter today s date","current date"],
+      recentCompany:["most recent employer","most recent company"],
+      recentTitle:["most recent position title","most recent job title"],
+      skills:["skills","list your skills"],
       firstName: [
         "first name", "legal first name", "given name",
         "firstname", "fname",
@@ -129,7 +153,7 @@
         "surname", "lastname", "lname",
       ],
       fullName: [
-        "full name", "legal name", "your name", "name",
+        "full name", "legal name", "your name", "name", "please enter your name", "enter your name",
       ],
       preferredName: ["preferred name"],
       email: [
@@ -137,22 +161,23 @@
         "e mail address", "your email",
       ],
       phone: [
-        "phone", "phone number", "mobile", "mobile number",
+        "phone", "phone number", "mobile", "mobile number", "mobile phone number",
         "telephone", "telephone number",
       ],
       addressLine1: [
-        "street address", "address", "address line 1",
+        "home address", "residential address", "current address", "home street address",
+        "home address line 1", "residence address", "street address", "address", "address line 1",
         "address line one", "address 1",
         "street address line 1",
       ],
       addressLine2: [
-        "address line 2", "address line two", "address 2",
+        "home address line 2", "address line 2", "address line two", "address 2",
         "apartment", "apartment unit", "apartment suite",
         "apartment suite unit", "unit",
       ],
       city: ["city", "current city", "city of residence"],
       state: ["state", "province", "state province"],
-      country: ["country", "country of residence"],
+      country: ["country", "country code", "country of residence"],
       postalCode: [
         "zip", "zip code", "postal code", "zip postal code",
       ],
@@ -173,7 +198,7 @@
         "university name", "college university",
         "school university", "school or university",
       ],
-      degreeType: ["degree type", "type of degree"],
+      degreeType: ["degree", "degree type", "type of degree"],
       major: [
         "major", "field of study", "degree major", "area of study",
       ],
@@ -185,12 +210,18 @@
     };
 
     const names = {
+      today:"Today's date",
+      experienceCompany:"Work history company",
+      recentCompany:"Most recent employer",
+      recentTitle:"Most recent position",
+      skills:"Skills",
       firstName: "First name",
       lastName: "Last name",
       fullName: "Full name",
       preferredName: "Preferred name",
       email: "Email",
       phone: "Phone",
+      phoneCountry: "Phone country code",
       addressLine1: "Street address",
       addressLine2: "Apartment / unit",
       city: "City",
@@ -212,6 +243,7 @@
       name: "fullName",
       email: "email",
       tel: "phone",
+      "street-address": "addressLine1",
       "address-line1": "addressLine1",
       "address-line2": "addressLine2",
       "address-level2": "city",
@@ -225,7 +257,9 @@
     ]);
 
     function matchAlias(value) {
-      const label = normalize(value);
+      const label = normalize(value)
+        .replace(/^linked in\b/, "linkedin")
+        .replace(/^git hub\b/, "github");
 
       return Object.keys(aliases).find(key =>
         aliases[key].includes(label)
@@ -250,6 +284,11 @@
 
       labels.push(input.getAttribute("aria-label"));
 
+      const context=[...labels,input.closest("fieldset")?.querySelector("legend")?.textContent,input.name,input.id].join(" ");
+      if(/citizen|nationality|birth|authoriz|disability|veteran|sponsor|ethnic|racial|gender|passport|visa|eligible|consent|emergency.contact|reference.name|salary/i.test(context))return null;
+      const hint = (input.getAttribute("autocomplete") || "").trim().toLowerCase().split(/\s+/).pop();
+      const addressHint = ["street-address","address-line1","address-line2"].includes(hint);
+      const otherAddress = /\b(employer|company|office|business|school|university|reference|emergency|previous|former|supervisor|referee|work|billing|shipping)\b/i.test(normalize(context));
       const meaningfulLabels = labels.filter(value =>
         String(value || "").trim()
       );
@@ -259,21 +298,19 @@
           ...new Set(meaningfulLabels.map(matchAlias).filter(Boolean)),
         ];
 
+        if (matches.some(key=>key.startsWith("addressLine")) && otherAddress) return null;
+        if (addressHint) {
+          if (otherAddress || matches.some(key=>key!==autocompleteKeys[hint])) return null;
+          if (!matches.length && meaningfulLabels.some(text=>
+            /^(your |enter (your )?)?(current |home |residential )?(street address|address|street)( line (1|2|one|two))?( please)?$/.test(normalize(text))
+          )) return autocompleteKeys[hint];
+        }
         // Conflicting labels are too ambiguous to overwrite.
         return matches.length === 1 ? matches[0] : null;
       }
 
-      const autocomplete = (
-        input.getAttribute("autocomplete") || ""
-      )
-        .trim()
-        .toLowerCase()
-        .split(/\s+/)
-        .pop();
-
-      if (autocompleteKeys[autocomplete]) {
-        return autocompleteKeys[autocomplete];
-      }
+      if (addressHint && otherAddress) return null;
+      if (autocompleteKeys[hint]) return autocompleteKeys[hint];
 
       for (const candidate of [
         input.name,
@@ -292,7 +329,7 @@
 
       return (
         input.isConnected &&
-        ["text", "email", "tel", "url"].includes(input.type) &&
+        ["text", "email", "tel", "url","textarea","date"].includes(input.type) &&
         !input.disabled &&
         !input.readOnly &&
         !input.closest("[aria-hidden='true'], [inert]") &&
@@ -306,14 +343,43 @@
       );
     }
 
+    function workHistoryCompany(input) {
+      if(!/^[\w-]+\.wd\d+\.myworkdayjobs\.com$/.test(location.hostname))return "";
+      const labelFor=node=>{
+        const labels=[...Array.from(node.labels||[],x=>x.textContent),node.getAttribute("aria-label"),
+          ...(node.getAttribute("aria-labelledby")||"").split(/\s+/).map(id=>document.getElementById(id)?.textContent)];
+        return labels.map(normalize).filter(Boolean);
+      };
+      if(!labelFor(input).some(x=>/^(company|company name|employer|employer name)$/.test(x)))return "";
+      for(let scope=input.parentElement;scope&&!scope.matches("form,main,body");scope=scope.parentElement){
+        const inputs=[...scope.querySelectorAll("input")].filter(editable);
+        const companies=inputs.filter(node=>labelFor(node).some(x=>/^(company|company name|employer|employer name)$/.test(x)));
+        const titles=inputs.filter(node=>labelFor(node).some(x=>/^(job title|position title)$/.test(x)));
+        if(companies.length>1||titles.length>1)return "";
+        if(companies.length!==1||titles.length!==1)continue;
+        if(!/\bwork (?:experience|history)\b/i.test(scope.textContent)&&
+          !scope.matches('[data-automation-id^="workExperience"],[data-automation-id^="workHistory"]'))continue;
+        const title=normalize(titles[0].value);
+        if(!title)return "";
+        const matches=(Array.isArray(profile.experience)?profile.experience:[])
+          .filter(row=>normalize(row.jobTitle)===title&&typeof row.company==="string"&&row.company.trim());
+        return matches.length===1?matches[0].company.trim():"";
+      }
+      return "";
+    }
+
     function collectCandidates() {
       const candidates = [];
 
-      for (const input of document.querySelectorAll("input")) {
+      for (const input of document.querySelectorAll("input,textarea")) {
         if (!editable(input)) continue;
 
-        const key = fieldKey(input);
-        const rawValue = key ? values[key] : null;
+        const company=input.value||input===document.activeElement?"":workHistoryCompany(input);
+        const key = company?"experienceCompany":fieldKey(input);
+        if(input.type==="textarea" && !["addressLine1","skills","fullName"].includes(key))continue;
+        if(input.type==="date" && key!=="today")continue;
+        if(key==="today" && input.type!=="date")continue;
+        const rawValue = company|| (key ? values[key] : null);
 
         if (
           typeof rawValue !== "string" &&
@@ -326,7 +392,7 @@
 
         if (
           !value ||
-          (input.maxLength >= 0 && value.length > input.maxLength)
+          (input.hasAttribute("maxlength") && input.maxLength >= 0 && value.length > input.maxLength)
         ) {
           continue;
         }
@@ -376,6 +442,9 @@
       };
     }
 
+    // Country changes can replace the address fields. Read them after dependent menus settle.
+    const extra=await globalThis.offerlyControls.fill(values,fieldKey,blocked,overwrite);
+    if(blocked())return {paused:true};
     const changed = [];
 
     // Re-scan after each change because frameworks may replace inputs.
@@ -391,17 +460,21 @@
             previous.id === item.input.id
           )
         ) &&
-        item.input.value !== item.value
+        (item.input.value === "" || (overwrite&&item.input.value!==item.value&&item.input!==document.activeElement))
       );
 
       if (!candidate) break;
 
       const { input, key, value } = candidate;
 
-      if (!editable(input)) continue;
+      if (blocked()) return {paused:true};
+      if (!editable(input) || (!overwrite&&input.value)) continue;
+      const previous=input.value;
 
       try {
-        setter.call(input, value);
+        const write=input.type==="textarea"
+          ? Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set : setter;
+        write.call(input, value);
 
         input.dispatchEvent(
           new Event("input", { bubbles: true, composed: true })
@@ -413,18 +486,19 @@
 
         changed.push({
           input,
+          previous,
           id: input.id,
           key,
           value,
         });
 
-        await pause(80);
+        await pause(32);
       } catch {
         // Continue with other supported fields.
       }
     }
 
-    await pause(200);
+    await pause(120);
 
     const finalCandidates = collectCandidates();
     const confirmed = changed.filter(item => {
@@ -440,7 +514,57 @@
       );
     });
 
+    confirmed.push(...extra.changed);
+    for (let i=confirmed.length-1;i>=0;i--) {
+      const item=confirmed[i];
+      if(!item.input.isConnected && item.id) {
+        const replacement=document.getElementById(item.id);
+        if(replacement && (fieldKey(replacement)===item.key||item.key==="experienceCompany"&&workHistoryCompany(replacement)===item.value))item.input=replacement;
+      }
+      if(!item.input.isConnected || (!item.manualUndo && item.input.value!==item.value))confirmed.splice(i,1);
+    }
+    const controls = [...document.querySelectorAll("input:not([type=hidden]),select,textarea,[role=combobox],[aria-haspopup=listbox],button[type=button][data-automation-id=selectWidget],button[type=button][name]")].filter(
+      node=>node.getClientRects().length && !node.disabled && (!["submit","button","reset"].includes(node.type)||node.getAttribute("aria-haspopup")==="listbox"||globalThis.offerlyControls.question(node))
+    );
+    const missing=node=>{
+      if(globalThis.offerlyControls.question(node)&&globalThis.offerlyControls.selected(node))return false;
+      const required=node.required || node.getAttribute("aria-required")==="true";
+      if (!required || (node.matches("input[role=combobox]") && globalThis.offerlyControls.selected(node))) return false;
+      if (node.type==="radio"||node.type==="checkbox")return !node.checked && node.validity?.valueMissing;
+      return !String(node.value||"").trim();
+    };
+    const {question,choose,selected}=globalThis.offerlyControls;
+    const review = controls.filter(node=>!confirmed.some(item=>item.input===node) &&
+      (!selected(node)&&question(node) || extra.attempted.has(node) || missing(node) || ["radio","checkbox"].includes(node.type)));
+    const actions = [...confirmed.map(item=>({...item,label:names[item.key] || item.key})),
+      ...review.map(input=>({input,question:!selected(input)?question(input):"",label:(missing(input)?"Required · ":"Review · ")+
+        String(input.getAttribute("aria-label")||input.labels?.[0]?.textContent||input.closest("fieldset")?.querySelector("legend")?.textContent||input.name||input.type||"Question").trim().slice(0,85)}))];
+    const run=String(performance.now());
+    let applying=false;
+    globalThis.offerlyAnswer=async(token,index,title,value)=>{
+      const item=actions[index];
+      if(token!==run||!title||item?.question!==title||question(item.input)!==title||!["Yes","No"].includes(value))return false;
+      if(applying)return false;
+      applying=true;
+      try{return !!await choose(item.input,value,blocked);}
+      finally{applying=false;}
+    };
+    globalThis.offerlyFieldActions = (index,undo) => {
+      const item=actions[index];
+      if (!item?.input.isConnected || blocked()) return false;
+      if (!undo) { item.input.focus(); item.input.scrollIntoView({block:"center"}); return true; }
+      if (!item.value || item.input.value!==item.value) return false;
+      item.input.value=item.previous??"";
+      for (const type of ["input","change"]) item.input.dispatchEvent(new Event(type,{bubbles:true}));
+      return true;
+    };
     return {
+      questionStep:actions.some(item=>item.question)&&!document.querySelector('input[type=file]'),
+      run,questions:actions.map(item=>item.question||""),
+      actions:actions.map(item=>item.label),
+      undoable:actions.map(item=>!!item.value && !item.manualUndo),
+      missing:review.filter(missing).length,
+      review:review.length,skipped:Math.max(0,controls.length-actions.length),
       filled: confirmed.length,
       filledFields: [
         ...new Set(confirmed.map(item => names[item.key] || item.key)),
@@ -451,7 +575,7 @@
     };
   }
 
-  button.addEventListener("click", async () => {
+  async function fillPage(guide=null) {
     if (button.disabled) return;
 
     button.disabled = true;
@@ -478,35 +602,113 @@
         throw new Error("Open a job application webpage first.");
       }
 
+      if(guide&&(guide.tabId!==tab.id||globalThis.offerlySubmission.identity(tab.url)!==guide.identity||
+        (await getValidSession()).user.id!==guide.owner))return;
+      const [frame] = await chrome.scripting.executeScript({
+        target:{tabId:tab.id}, files:["submission.js","controls.js"]
+      });
+      if(guide&&frame.documentId!==guide.documentId)return;
+      const target = {tabId:tab.id, documentIds:[frame.documentId]};
+      const ensureForm = async () => {
+        const [check] = await chrome.scripting.executeScript({
+          target, func: () => globalThis.offerlySubmission.signingIn(document)
+        });
+        if (check.result !== false) throw new Error("Finish signing in on this site");
+      };
       setStatus("Loading your saved information...");
-      const profile = await loadProfile();
+      await ensureForm();
+      const profile=await loadProfile();
+      const override=document.getElementById("phoneOverride")?.value.trim();
+      if(override)profile.phoneCountry=override;
 
+      if(guide&&(!guide.active()||(await getValidSession()).user.id!==guide.owner))return;
       setStatus("Updating basic information...");
 
       const results = await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
+        target,
         world: "ISOLATED",
         func: fillBasicFields,
-        args: [profile],
+        args: [profile,!!document.getElementById("replaceWorkday")?.checked,guide?.identity??null],
       });
 
       const result = results?.[0]?.result;
 
+      if (result?.paused) throw new Error("Finish signing in on this site");
+      await ensureForm();
       if (!result) {
         throw new Error("Could not read the autofill result.");
       }
 
       if (resultsPanel && fieldsList && countLabel) {
-        for (const label of result.filledFields || []) {
+        let group="";
+        let reviewRemaining=result.review||0;
+        let requiredRemaining=result.missing||0;
+        const updateCount=()=>{
+          countLabel.textContent=`${result.filled||0} filled · ${reviewRemaining} need review · ${requiredRemaining} unanswered required`;
+        };
+        updateCount();
+        for (const [index,label] of (result.actions || []).entries()) {
+          const kind=index<(result.filled||0)?"filled":"review";
+          if(kind!==group){
+            group=kind;
+            const heading=document.createElement("li");
+            heading.className="review-group-heading";
+            heading.textContent=kind==="filled"?`Filled (${result.filled})`:`Needs your review (${result.review})`;
+            fieldsList.appendChild(heading);
+          }
           const item = document.createElement("li");
-          item.textContent = label;
+          item.className=kind==="filled"?"field-filled":"field-review";
+          const labelText=document.createElement("span");
+          labelText.textContent=label;
+          item.append(labelText);
+          for (const undo of result.undoable[index] ? [false,true] : [false]) {
+            const control=document.createElement("button");
+            control.type="button";
+            control.textContent=undo ? "Undo" : "Jump to field";
+            control.setAttribute("aria-label",undo?`Undo ${label}`:`Jump to ${label}`);
+            control.onclick=async()=>{
+              const result=await chrome.scripting.executeScript({
+                target,func:(i,u)=>globalThis.offerlyFieldActions?.(i,u),args:[index,undo]
+              }).catch(()=>[]);
+              if (!result[0]?.result) setStatus("The field changed. Review it on the form.");
+              else if (undo) control.disabled=true;
+            };
+            item.append(control);
+          }
+          const title=result.questions?.[index];
+          if(title){
+            item.firstChild.textContent=title+" ";
+            for(const answer of ["Yes","No"]){
+              const choice=document.createElement("button");
+              choice.type="button";
+              choice.textContent="Apply "+answer;
+              choice.onclick=async()=>{
+                const buttons=item.querySelectorAll("button");
+                buttons.forEach(b=>b.disabled=true);
+                const [reply]=await chrome.scripting.executeScript({
+                  target,func:(...args)=>globalThis.offerlyAnswer?.(...args),
+                  args:[result.run,index,title,answer]
+                }).catch(()=>[]);
+                if(reply?.result){
+                  item.textContent=title+" · "+answer+" applied";
+                  item.className="field-filled";
+                  reviewRemaining=Math.max(0,reviewRemaining-1);
+                  if(label.startsWith("Required · "))requiredRemaining=Math.max(0,requiredRemaining-1);
+                  updateCount();
+                } else {
+                  buttons.forEach(b=>b.disabled=false);
+                  setStatus("Couldn’t verify this answer. Check the dropdown on the form.");
+                }
+              };
+              item.append(choice);
+            }
+          }
           fieldsList.appendChild(item);
         }
-
-        countLabel.textContent = String(result.filled || 0);
+        countLabel.textContent = (result.filled||0)+" filled · "+(result.review||0)+" need review · "+(result.skipped||0)+" skipped · "+(result.missing||0)+" unanswered required";
         resultsPanel.hidden = false;
 
-        if (!result.filled) {
+        if (!result.actions?.length) {
           const item = document.createElement("li");
           item.textContent = "No matching fields needed an update.";
           fieldsList.appendChild(item);
@@ -516,12 +718,15 @@
       let resumeMessage =
         "Résumé helper did not load. Reopen the side panel.";
 
-      if (
+      if(result.questionStep){
+        resumeMessage="Choose each answer in Review fields.";
+        resultsPanel?.scrollIntoView?.({block:"start"});
+      } else if (
         typeof window.offerlyAttachDefaultResume === "function"
       ) {
         try {
           resumeMessage =
-            await window.offerlyAttachDefaultResume(tab.id);
+            await window.offerlyAttachDefaultResume(tab.id,frame.documentId);
         } catch (error) {
           resumeMessage =
             `Résumé could not be attached: ${error.message}`;
@@ -534,7 +739,7 @@
         "Review the application before submitting.",
       ].filter(Boolean).join(" "));
     } catch (error) {
-      console.error("Offerly basic autofill:", error);
+
 
       setStatus(
         error.message || "Could not fill this application."
@@ -542,5 +747,7 @@
     } finally {
       button.disabled = false;
     }
-  });
+  }
+  button.addEventListener("click",()=>fillPage());
+  window.offerlyFillPage=fillPage;
 })();

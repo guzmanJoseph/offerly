@@ -30,7 +30,7 @@ export default function GmailHistoryImport({ connected }) {
     setCandidates(rows||[]);
   }
 
-  useEffect(()=>{if(connected)load();},[connected]);
+  useEffect(()=>{if(connected) void Promise.resolve().then(load);},[connected]);
 
   async function call(action,extra={}) {
     setBusy(true);setError("");setMessage("");
@@ -99,7 +99,7 @@ export default function GmailHistoryImport({ connected }) {
         }}>
           <strong>{candidate.company} — {candidate.role}</strong>
           <p>{candidate.proposed_status}{candidate.applied_date?` · ${candidate.applied_date}`:""} · Email: {candidate.subject}</p>
-          <p style={{fontSize:12,opacity:.75}}>AI extraction confidence: {Math.round(candidate.confidence*100)}%. Check the original Gmail message before approving.</p>
+          <p style={{fontSize:12,opacity:.75}}>Suggested from a receipt. Check the original Gmail message before approving.</p>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
             <button type="button" className="gmail-button gmail-button-primary" disabled={busy}
               onClick={()=>call("approve",{candidateId:candidate.id})}>Import application</button>

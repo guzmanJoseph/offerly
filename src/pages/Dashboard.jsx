@@ -1,93 +1,16 @@
-import { useEffect, useRef, useState } from "react";
-import "../styles/dashboard.css";
+import {FiSearch, FiTrash2} from "react-icons/fi";
+import InboxSetup from "../components/InboxSetup";
+import {useVisiblePoll} from "../lib/useVisiblePoll";
+import { useEffectEvent, useEffect, useRef, useState } from "react";
+import "../styles/pipeline.css";
 
 import { supabase } from "../lib/supabaseClient";
 import ApplicationModal from "../applications/ApplicationModal";
 import ImportApplications from "../applications/ImportApplications";
-
-const STAGES = [
-  { name: "Applied", icon: "↗", color: "#5295ff" },
-  { name: "Assessment", icon: "≡", color: "#a18aff" },
-  { name: "Interview", icon: "◎", color: "#39d6ce" },
-  { name: "Offer", icon: "★", color: "#68dfaa" },
-  { name: "Rejected", icon: "×", color: "#ff9297" },
-];
-
-const SUBMITTED_STATUSES = new Set(
-  STAGES.map(stage => stage.name)
-);
-
-const POSITIONS = {
-  Applied: [250, 150],
-  Assessment: [490, 45],
-  Interview: [490, 210],
-  Offer: [800, 45],
-  Rejected: [800, 260],
-};
-
-const EDGE_COLORS = {
-  blue: "#5295ff",
-  purple: "#a18aff",
-  green: "#68dfaa",
-  red: "#ff9297",
-};
-
-const EDGES = [
-  {
-    from: "Applied",
-    to: "Assessment",
-    path: "M430 174 C460 174 450 79 485 79",
-    label: [450, 111],
-    color: "blue",
-  },
-  {
-    from: "Applied",
-    to: "Interview",
-    path: "M430 194 C465 194 453 244 485 244",
-    label: [452, 228],
-    color: "blue",
-  },
-  {
-    from: "Assessment",
-    to: "Interview",
-    path: "M580 113 V205",
-    label: [580, 161],
-    color: "purple",
-  },
-  {
-    from: "Interview",
-    to: "Offer",
-    path: "M670 234 C735 234 726 79 795 79",
-    label: [739, 144],
-    color: "green",
-  },
-  {
-    from: "Applied",
-    to: "Rejected",
-    path: "M430 205 C455 345 700 350 795 312",
-    label: [598, 326],
-    color: "red",
-  },
-  {
-    from: "Assessment",
-    to: "Rejected",
-    path: "M670 79 C725 79 705 280 795 280",
-    label: [710, 166],
-    color: "red",
-  },
-  {
-    from: "Interview",
-    to: "Rejected",
-    path: "M670 256 C724 256 738 294 795 294",
-    label: [724, 277],
-    color: "red",
-  },
-];
-
-function edgeKey(from, to) {
-  return `${from}→${to}`;
-}
-
+import { Link } from "react-router-dom";
+import { cohort, journey, stages, colors, sourceOf } from "../dashboard/cohort";
+const SUBMITTED_STATUSES = new Set(stages);
+const color = stage => Object.hasOwn(colors,stage) ? colors[stage] : "#5984be";
 function localToday() {
   const date = new Date();
 
@@ -116,117 +39,57 @@ function formatDate(value) {
   });
 }
 
-export default function Dashboard() {
+export default function Dashboard({userId,completed}) {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const [stageTotals, setStageTotals] = useState(null);
-  const [stageTotalsError, setStageTotalsError] = useState("");
-
-  const [journey, setJourney] = useState(null);
-  const [journeyError, setJourneyError] = useState("");
-  const [historyRefresh, setHistoryRefresh] = useState(0);
-
-  const [filter, setFilter] = useState("");
-  const [search, setSearch] = useState("");
+  const [events,setEvents] = useState(null);
+  const [historical,setHistorical] = useState(false);
+  const [since,setSince] = useState("");
+  const [source,setSource] = useState("");
+  const [search,setSearch] = useState("");
+  const [selection,setSelection] = useState(null);
+  const [expanded,setExpanded] = useState(()=>!window.matchMedia?.("(max-width:760px)").matches);
   const [dragOver, setDragOver] = useState("");
   const [pendingId, setPendingId] = useState(null);
   const [editing, setEditing] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
 
+  const heading = useRef(null);
   const mutationLock = useRef(false);
   const mounted = useRef(false);
   const requestVersion = useRef(0);
 
+  const [inboxCount,setInboxCount]=useState(null);
+  const lastSync=useRef(null);
+  useVisiblePoll(async ()=>{
+    const [inbox,latest]=await Promise.all([
+      supabase.from("inbox_messages").select("id",{count:"exact",head:true}).eq("user_id",userId),
+      supabase.from("applications").select("id,updated_at",{count:"exact"}).eq("user_id",userId)
+        .order("updated_at",{ascending:false,nullsFirst:false}).order("id").limit(1)
+    ]);
+    if(!mounted.current) return;
+    if(!inbox.error) setInboxCount(inbox.count);
+    if(latest.error || mutationLock.current) return;
+    const signature=JSON.stringify([latest.count,latest.data]);
+    if(lastSync.current && lastSync.current!==signature) await fetchApplications();
+    lastSync.current=signature;
+  },userId ? 20000 : 0);
+
+  const reload = useEffectEvent(() => fetchApplications());
   useEffect(() => {
     mounted.current = true;
-    fetchApplications();
+    reload();
+    const refresh = () => { if (!mutationLock.current) reload(); };
+    window.addEventListener("focus",refresh);
 
     return () => {
+      window.removeEventListener("focus",refresh);
       mounted.current = false;
-      requestVersion.current++;
     };
   }, []);
-
-  useEffect(() => {
-    if (loading) return;
-
-    let active = true;
-
-    async function loadStageTotals() {
-      setStageTotals(null);
-      setStageTotalsError("");
-
-      try {
-        const { data, error: totalsError } = await supabase.rpc(
-          "get_application_stage_totals"
-        );
-
-        if (totalsError) throw totalsError;
-
-        if (active) {
-          setStageTotals(
-            Object.fromEntries(
-              (data || []).map(item => [
-                item.stage,
-                Number(item.application_count),
-              ])
-            )
-          );
-        }
-      } catch (err) {
-        if (active) {
-          setStageTotalsError(
-            err.message || "Could not load stage totals."
-          );
-        }
-      }
-    }
-
-    loadStageTotals();
-
-    return () => {
-      active = false;
-    };
-  }, [applications, loading, historyRefresh]);
-
-  useEffect(() => {
-    if (loading) return;
-
-    let active = true;
-
-    async function loadJourney() {
-      setJourney(null);
-      setJourneyError("");
-
-      try {
-        const { data, error: historyError } = await supabase.rpc(
-          "get_application_journey_counts"
-        );
-
-        if (historyError) throw historyError;
-
-        if (active) {
-          setJourney(data || []);
-        }
-      } catch (err) {
-        if (active) {
-          setJourneyError(
-            err.message || "Could not load journey history."
-          );
-        }
-      }
-    }
-
-    loadJourney();
-
-    return () => {
-      active = false;
-    };
-  }, [applications, loading, historyRefresh]);
-
   async function currentUser() {
     const { data, error: authError } =
       await supabase.auth.getUser();
@@ -264,11 +127,24 @@ export default function Dashboard() {
         if (!data || data.length < 500) break;
       }
 
+      let history = null;
+      if (import.meta.env.VITE_STAGE_HISTORY === "true") {
+        history = [];
+        for (let offset=0; ; offset+=500) {
+          const {data,error} = await supabase.from("offerly_stage_events")
+            .select("application_id,stage").eq("user_id",user.id)
+            .order("sequence").range(offset,offset+499);
+          if (error) { history=null; break; }
+          history.push(...data);
+          if (data.length<500) break;
+        }
+      }
       if (
         mounted.current &&
         version === requestVersion.current
       ) {
         setApplications(records);
+        setEvents(history);
       }
     } catch (err) {
       if (
@@ -288,48 +164,28 @@ export default function Dashboard() {
       }
     }
   }
-
-  // Count each submitted application once, regardless
-  // of which submitted stage it currently occupies.
-  const totalSubmitted = new Set(
-    applications
-      .filter(app => SUBMITTED_STATUSES.has(app.status))
-      .map(app => app.id)
-  ).size;
-
-  const transitionCounts = Object.fromEntries(
-    (journey || []).map(item => [
-      edgeKey(item.from_status, item.to_status),
-      Number(item.application_count),
-    ])
-  );
-
-  const knownEdges = new Set(
-    EDGES.map(edge => edgeKey(edge.from, edge.to))
-  );
-
-  const otherTransitions = (journey || []).filter(
-    item =>
-      !knownEdges.has(
-        edgeKey(item.from_status, item.to_status)
-      ) &&
-      Number(item.application_count) > 0
-  );
-
-  const unknownCount = applications.filter(
-    app =>
-      app.status !== "Saved" &&
-      !SUBMITTED_STATUSES.has(app.status)
-  ).length;
-
-  const visibleApplications = applications.filter(app =>
-    [app.company, app.role, app.location, app.status]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase()
-      .includes(search.trim().toLowerCase())
-  );
-
+  async function deleteApplication(app) {
+    if (mutationLock.current || !window.confirm(`Delete ${app.role} at ${app.company}?`)) return;
+    requestVersion.current++;
+    mutationLock.current = true;
+    setPendingId(app.id);
+    setError("");
+    setNotice("");
+    try {
+      const user = await currentUser();
+      const {data, error} = await supabase.from("applications").delete()
+        .eq("id", app.id).eq("user_id", user.id).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Could not delete this application. Refresh and try again.");
+      setApplications(previous => previous.filter(item => item.id !== app.id));
+      setNotice(`${app.company} application deleted.`);
+    } catch (err) {
+      setError(err.message || "Could not delete this application.");
+    } finally {
+      mutationLock.current = false;
+      setPendingId(null);
+    }
+  }
   async function changeStatus(id, newStatus) {
     if (
       mutationLock.current ||
@@ -344,6 +200,7 @@ export default function Dashboard() {
 
     if (!app || app.status === newStatus) return;
 
+    requestVersion.current++;
     mutationLock.current = true;
     setPendingId(app.id);
     setError("");
@@ -391,6 +248,7 @@ export default function Dashboard() {
         )
       );
 
+      if (events) await fetchApplications();
       setNotice(`${app.company} moved to ${newStatus}.`);
     } catch (err) {
       setError(
@@ -429,6 +287,7 @@ export default function Dashboard() {
   async function saveApplication(form) {
     if (mutationLock.current || !editing) return;
 
+    requestVersion.current++;
     mutationLock.current = true;
     setPendingId(editing.id || "new");
     setError("");
@@ -478,6 +337,7 @@ export default function Dashboard() {
       );
 
       setEditing(null);
+      if (events) await fetchApplications();
       setNotice("Application saved.");
     } catch (err) {
       const message =
@@ -504,500 +364,86 @@ export default function Dashboard() {
     }
   }
 
-  return (
-    <div className="journey-dashboard">
-      <header className="jd-header">
-        <div>
-          <span className="jd-eyebrow">
-            YOUR WORKSPACE
-          </span>
-
-          <h1>Your job search, connected.</h1>
-          <p>Every application. A clearer next step.</p>
-        </div>
-
-        <div className="jd-actions">
-          <button
-            type="button"
-            disabled={loading || pendingId !== null}
-            onClick={() => setImportOpen(true)}
-          >
-            ↑ Import CSV
-          </button>
-
-          <button
-            type="button"
-            className="jd-primary"
-            disabled={loading || pendingId !== null}
-            onClick={() => addApplication()}
-          >
-            + Add application
-          </button>
-        </div>
+  const {rows,columns} = cohort(applications,since,source);
+  const query = search.trim().toLocaleLowerCase();
+  const visibleColumns = columns.map(column => ({...column, items: column.items.filter(app =>
+    !query || [app.company,app.role,app.location].some(value => String(value || "").toLocaleLowerCase().includes(query)))}));
+  const graph = journey(rows,historical ? events : null);
+  const selected = graph.nodes.find(n=>n.stage===selection?.stage && n.step===selection.step);
+  const sources = new Set(cohort(applications).rows.map(sourceOf));
+  return (<div>
+    <InboxSetup userId={userId} completed={completed}/>
+    <div className="pipeline">
+      <header>
+        <h1 ref={heading} tabIndex={-1}>Applications <small>{rows.length}</small></h1>
+        <label>From <input type="date" value={since} onChange={e=>setSince(e.target.value)}/></label>
+        {since && <button onClick={()=>setSince("")}>All time</button>}
+        { (sources.size>1 || source) && <select aria-label="Source" value={source} onChange={e=>setSource(e.target.value)}>
+          <option value="">All sources</option>
+          {[...sources].map(s=><option key={s}>{s}</option>)}
+        </select>}
+        <button onClick={()=>setImportOpen(true)}>Import CSV</button>
+        <button className="primary" onClick={()=>addApplication()}>+ Add application</button>
       </header>
-
-      {error && (
-        <div className="jd-error" role="alert">
-          <span>{error}</span>
-
-          <button
-            type="button"
-            onClick={fetchApplications}
-          >
-            Refresh
-          </button>
-        </div>
-      )}
-
-      <p
-        className="jd-announcement"
-        role="status"
-        aria-live="polite"
-      >
-        {notice}
-      </p>
-
-      {loading ? (
-        <div className="jd-loading" role="status">
-          Loading your applications…
-        </div>
-      ) : (
-        <>
-          <section className="jd-panel">
-            <div className="jd-section-header">
-              <div>
-                <div className="jd-total-badge">
-                  <span aria-hidden="true">↗</span>
-
-                  <strong>
-                    {totalSubmitted.toLocaleString()}
-                  </strong>
-
-                  <span>total submitted</span>
-                </div>
-
-                <h2>Application journey</h2>
-
-                <p>
-                  Boxes: lifetime recorded stages ·
-                  Arrows: recorded journeys
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setHistoryRefresh(value => value + 1)
-                }
-              >
-                Refresh counts
-              </button>
-            </div>
-
-            {stageTotalsError && (
-              <p className="jd-warning" role="alert">
-                Stage totals unavailable: {stageTotalsError}
-              </p>
-            )}
-
-            {journeyError && (
-              <p className="jd-warning" role="alert">
-                History unavailable: {journeyError}
-                {" "}
-                Make sure the journey-history SQL has been run.
-              </p>
-            )}
-
-            <div className="jd-flow-scroll">
-              <div className="jd-flow">
-                <svg
-                  className="jd-connections"
-                  viewBox="220 0 780 380"
-                  role="img"
-                  aria-label="Application transitions and recorded application counts"
-                >
-                  <defs>
-                    {Object.entries(EDGE_COLORS).map(
-                      ([id, color]) => (
-                        <marker
-                          key={id}
-                          id={`jd-arrow-${id}`}
-                          viewBox="0 0 10 10"
-                          refX="9"
-                          refY="5"
-                          markerWidth="7"
-                          markerHeight="7"
-                          orient="auto"
-                        >
-                          <path
-                            d="M 0 0 L 10 5 L 0 10 z"
-                            fill={color}
-                          />
-                        </marker>
-                      )
-                    )}
-                  </defs>
-
-                  {EDGES.map(edge => (
-                    <path
-                      key={edgeKey(edge.from, edge.to)}
-                      className="jd-edge"
-                      d={edge.path}
-                      stroke={EDGE_COLORS[edge.color]}
-                      markerEnd={`url(#jd-arrow-${edge.color})`}
-                    />
-                  ))}
-
-                  {EDGES.map(edge => {
-                    const available =
-                      journey !== null && !journeyError;
-
-                    const count = available
-                      ? transitionCounts[
-                          edgeKey(edge.from, edge.to)
-                        ] || 0
-                      : null;
-
-                    const label =
-                      count === null
-                        ? journeyError
-                          ? "!"
-                          : "…"
-                        : String(count);
-
-                    const width = Math.max(
-                      30,
-                      label.length * 9 + 16
-                    );
-
-                    const [x, y] = edge.label;
-
-                    return (
-                      <g
-                        key={`label-${edgeKey(
-                          edge.from,
-                          edge.to
-                        )}`}
-                        className="jd-edge-label"
-                        transform={`translate(${x}, ${y})`}
-                      >
-                        <title>
-                          {edge.from} to {edge.to}:{" "}
-                          {count === null
-                            ? "history unavailable or loading"
-                            : `${count} distinct applications recorded`}
-                        </title>
-
-                        <rect
-                          x={-width / 2}
-                          y="-12"
-                          width={width}
-                          height="24"
-                          rx="7"
-                        />
-
-                        <text
-                          textAnchor="middle"
-                          dy="0.35em"
-                        >
-                          {label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-
-                {STAGES.map(stage => {
-                  const [x, y] = POSITIONS[stage.name];
-
-                  const total = stageTotalsError
-                    ? "!"
-                    : stageTotals === null
-                      ? "…"
-                      : stageTotals[stage.name] || 0;
-
-                  return (
-                    <button
-                      type="button"
-                      key={stage.name}
-                      className="jd-node"
-                      aria-pressed={filter === stage.name}
-                      style={{
-                        left: `${((x - 220) / 780) * 100}%`,
-                        top: `${y / 3.8}%`,
-                        "--stage": stage.color,
-                      }}
-                      onClick={() =>
-                        setFilter(previous =>
-                          previous === stage.name
-                            ? ""
-                            : stage.name
-                        )
-                      }
-                    >
-                      <span
-                        className="jd-node-icon"
-                        aria-hidden="true"
-                      >
-                        {stage.icon}
-                      </span>
-
-                      <span>
-                        <span className="jd-node-label">
-                          {stage.name}
-                        </span>
-
-                        <strong
-                          title={stageTotalsError || undefined}
-                        >
-                          {total}
-                        </strong>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <p className="jd-flow-note">
-              Each arrow counts distinct applications that
-              made that direct move since tracking began.
-              Earlier unrecorded steps are unknown.
-              Repeated moves count once per arrow.
-            </p>
-
-            {otherTransitions.length > 0 && (
-              <details className="jd-other-transitions">
-                <summary>
-                  Other recorded transitions
-                </summary>
-
-                <ul>
-                  {otherTransitions.map(item => (
-                    <li
-                      key={edgeKey(
-                        item.from_status,
-                        item.to_status
-                      )}
-                    >
-                      <span>
-                        {item.from_status} → {item.to_status}
-                      </span>
-
-                      <strong>
-                        {Number(item.application_count)}
-                      </strong>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </section>
-
-          <section className="jd-panel jd-board-panel">
-            <div className="jd-section-header">
-              <div>
-                <h2>Your application board</h2>
-                <p>
-                  Drag a card or use its status menu to move it.
-                </p>
-              </div>
-
-              <div className="jd-board-tools">
-                {filter && (
-                  <button
-                    type="button"
-                    onClick={() => setFilter("")}
-                  >
-                    Show all
-                  </button>
-                )}
-
-                <input
-                  className="jd-search"
-                  type="search"
-                  aria-label="Search applications"
-                  placeholder="Search applications…"
-                  value={search}
-                  onChange={event =>
-                    setSearch(event.target.value)
-                  }
-                />
-              </div>
-            </div>
-
-            {unknownCount > 0 && (
-              <p className="jd-warning">
-                {unknownCount} applications have unrecognized
-                statuses. Update them on the Applications page
-                to show them here.
-              </p>
-            )}
-
-            <div className="jd-board">
-              {STAGES.filter(
-                stage => !filter || stage.name === filter
-              ).map(stage => {
-                const cards = visibleApplications.filter(
-                  app => app.status === stage.name
-                );
-
-                return (
-                  <section
-                    key={stage.name}
-                    className={`jd-column ${
-                      dragOver === stage.name
-                        ? "jd-drag-over"
-                        : ""
-                    }`}
-                    style={{ "--stage": stage.color }}
-                    aria-label={`${stage.name} applications`}
-                    onDragOver={event => {
-                      if (
-                        event.dataTransfer.types.includes(
-                          "application/offerly-id"
-                        )
-                      ) {
-                        event.preventDefault();
-                        setDragOver(stage.name);
-                      }
-                    }}
-                    onDrop={event =>
-                      dropApplication(event, stage.name)
-                    }
-                  >
-                    <div className="jd-column-header">
-                      <h3>
-                        <span className="jd-dot" />
-                        {stage.name}
-
-                        <span className="jd-column-count">
-                          {cards.length}
-                        </span>
-                      </h3>
-
-                      <button
-                        type="button"
-                        aria-label={`Add ${stage.name} application`}
-                        disabled={pendingId !== null}
-                        onClick={() =>
-                          addApplication(stage.name)
-                        }
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    {!cards.length && (
-                      <p className="jd-empty">
-                        {search
-                          ? "No matching applications."
-                          : "No applications here yet."}
-                      </p>
-                    )}
-
-                    {cards.map(app => (
-                      <article
-                        className="jd-job"
-                        key={app.id}
-                        draggable={
-                          pendingId === null && !editing
-                        }
-                        aria-busy={pendingId === app.id}
-                        onDragStart={event => {
-                          event.dataTransfer.setData(
-                            "application/offerly-id",
-                            String(app.id)
-                          );
-
-                          event.dataTransfer.effectAllowed =
-                            "move";
-                        }}
-                        onDragEnd={() => setDragOver("")}
-                      >
-                        <button
-                          type="button"
-                          className="jd-job-open"
-                          disabled={pendingId !== null}
-                          onClick={() => openApplication(app)}
-                        >
-                          <span className="jd-company-row">
-                            <span
-                              className="jd-avatar"
-                              aria-hidden="true"
-                            >
-                              {app.company
-                                ?.charAt(0)
-                                ?.toUpperCase() || "?"}
-                            </span>
-
-                            <span>
-                              {app.company || "Untitled company"}
-                            </span>
-
-                            <span className="jd-edit-hint">
-                              ↗
-                            </span>
-                          </span>
-
-                          <strong className="jd-role">
-                            {app.role || "Untitled role"}
-                          </strong>
-
-                          <span className="jd-meta">
-                            {app.location || "Location not added"}
-                          </span>
-
-                          <span className="jd-meta">
-                            {formatDate(app.date_applied)}
-                          </span>
-                        </button>
-
-                        <div className="jd-card-footer">
-                          <span
-                            className={`jd-priority jd-priority-${String(
-                              app.priority || "Medium"
-                            ).toLowerCase()}`}
-                          >
-                            {app.priority || "Medium"}
-                          </span>
-                        </div>
-
-                        <label className="jd-status-label">
-                          <span className="jd-sr-only">
-                            Status for {app.role} at {app.company}
-                          </span>
-
-                          <select
-                            value={app.status}
-                            disabled={pendingId !== null}
-                            onChange={event =>
-                              changeStatus(
-                                app.id,
-                                event.target.value
-                              )
-                            }
-                          >
-                            {STAGES.map(option => (
-                              <option
-                                key={option.name}
-                                value={option.name}
-                              >
-                                {option.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </article>
-                    ))}
-                  </section>
-                );
-              })}
-            </div>
-          </section>
-        </>
-      )}
-
+      {inboxCount>0 && <div className="inbox-alert" role="status">
+        <strong>{inboxCount} forwarded {inboxCount===1?"email":"emails"} in Inbox</strong>
+        <Link to="/inbox">Open inbox →</Link>
+      </div>}
+      {error && <p role="alert">{error}</p>}
+      <p role="status">{loading ? "Loading applications…" : notice}</p>
+      <details open={expanded} onToggle={e=>setExpanded(e.currentTarget.open)} className="flow">
+        <summary>Application journey <span>{rows.length} submitted · {columns[3].items.length} offers</span></summary>
+        {events && <button onClick={()=>{setHistorical(!historical);setSelection(null);}}>
+          {historical?"Show current stages":"Show recorded history"}
+        </button>}
+        <p>{historical && events ? "Recorded steps only. Earlier or intermediate steps may be missing." : "Current stages · Earlier steps unknown"}</p>
+        {rows.length>0 && <div className="ribbons">
+          <svg aria-hidden="true" style={{minWidth:graph.width*.72}} viewBox={"0 0 "+graph.width+" "+graph.height}>
+            {graph.edges.map((e,i)=><path key={i} d={e.d} fill="none" stroke={color(e.stage)} strokeOpacity=".34" strokeWidth={e.width}/>)}
+            {graph.nodes.map((n,i)=><g key={i} onClick={()=>setSelection({stage:n.stage,step:n.step})} style={{cursor:"pointer"}}>
+              <rect x={n.x-5} y={n.y} width="10" height={n.h} rx="3" fill={color(n.stage)}/>
+              <text x={n.x+12} y={n.y+n.h/2+5}>{n.stage} · {n.count}</text>
+            </g>)}
+          </svg>
+        </div>}
+        <details>
+          <summary>View data</summary>
+          <table><thead><tr><th>Step</th><th>Stage</th><th>Applications</th></tr></thead>
+            <tbody>{graph.nodes.map((n,i)=><tr key={i}><td>{n.step}</td><td><button onClick={()=>setSelection({stage:n.stage,step:n.step})}>{n.stage}</button></td><td>{n.count}</td></tr>)}</tbody>
+          </table>
+        </details>
+        {selected && <div className="drill">
+          <button onClick={()=>setSelection(null)}>Close list</button>
+          {rows.filter(r=>selected.ids.includes(r.id)).map(r=><button key={r.id} onClick={()=>openApplication(r)}>{r.company} · {r.role}</button>)}
+        </div>}
+      </details>
+      <label className="board-search"><FiSearch aria-hidden="true"/><input type="search" aria-label="Search applications" placeholder="Search company, role, or location" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+      {query && <p role="status">{visibleColumns.reduce((total,column)=>total+column.items.length,0)} matching applications</p>}
+      <div className="board-viewport"><div className="lanes">
+        {visibleColumns.map(({name,items,percent})=><section key={name}
+          data-over={dragOver===name} onDragOver={e=>{if(stages.includes(name)){e.preventDefault();setDragOver(name);}}}
+          onDrop={e=>dropApplication(e,name)}>
+          <header>
+            <h2><i style={{background:color(name)}}/>{name}</h2>
+            <strong>{columns.find(column=>column.name===name).items.length}</strong><span>{percent}%</span>
+          </header>
+          {!items.length && <p className="vacant">{query ? "No matches" : "No applications"}</p>}
+          {items.map(app=><article key={app.id} draggable={!pendingId}
+            onDragStart={e=>e.dataTransfer.setData("application/offerly-id",String(app.id))}
+            onDragEnd={()=>setDragOver("")}>
+            <button className="job" onClick={()=>openApplication(app)}>
+              <b><i>{app.company?.[0]}</i>{app.company}</b>
+              <strong>{app.role}</strong>
+              <span>{[app.location,formatDate(app.date_applied)].filter(Boolean).join(" · ")}</span>
+            </button>
+            <footer>
+              <Link to={"/networking?application="+encodeURIComponent(app.id)}>Find recruiter</Link>
+              <button className="delete-job" disabled={!!pendingId} onClick={()=>deleteApplication(app)} aria-label={`Delete ${app.role} at ${app.company}`} title="Delete application"><FiTrash2 aria-hidden="true"/></button>
+            </footer>
+          </article>)}
+        </section>)}
+      </div></div>
+    </div>
       {editing && (
         <ApplicationModal
           application={editing}

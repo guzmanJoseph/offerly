@@ -467,3 +467,11 @@ entrypoint = "./functions/google-calendar/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/google-calendar/*.html" ]
+
+[functions.offerly-connect]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/offerly-connect/index.ts"
+
+[functions.inbox]
+verify_jwt = false

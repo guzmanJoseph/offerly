@@ -9,22 +9,17 @@ import ApplicationModal from "../applications/ApplicationModal";
 import ImportApplications from "../applications/ImportApplications";
 
 export default function Applications() {
-  const [search, setSearch] = useState("");
-  const [applications, setApplications] = useState([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingApplication, setEditingApplication] = useState(null);
   const [searchParams] = useSearchParams();
-const [isImportOpen, setIsImportOpen] = useState(false);
-  useEffect(() => {
-    fetchApplications();
-  }, []);
+  return <ApplicationList key={searchParams.toString()} searchParams={searchParams}/>;
+}
 
-  useEffect(() => {
-    const shouldImport = searchParams.get("importJob");
-
-    if (shouldImport !== "true") return;
-
-    setEditingApplication({
+function ApplicationList({searchParams}) {
+  const [search,setSearch] = useState("");
+  const [applications,setApplications] = useState([]);
+  const importing = searchParams.get("importJob")==="true";
+  const [isModalOpen,setIsModalOpen] = useState(importing);
+  const [isImportOpen,setIsImportOpen] = useState(false);
+  const [editingApplication,setEditingApplication] = useState(()=>importing ? {
       isImport: true,
       company: searchParams.get("company") || "",
       role: searchParams.get("role") || "",
@@ -36,19 +31,20 @@ const [isImportOpen, setIsImportOpen] = useState(false);
         new Date().toISOString().split("T")[0],
       priority: "Medium",
       notes: "",
-    });
-
-  setIsModalOpen(true);
-}, [searchParams]);
+  } : null);
+  useEffect(() => { fetchApplications(); }, []);
 
 async function handleDeleteApplication(id) {
   const confirmDelete = window.confirm("Delete this application?");
 
   if (!confirmDelete) return;
 
+  const {data:{user}} = await supabase.auth.getUser();
+  if (!user) return;
   const { error } = await supabase
     .from("applications")
     .delete()
+    .eq("user_id",user.id)
     .eq("id", id);
 
   if (error) {
@@ -60,9 +56,11 @@ async function handleDeleteApplication(id) {
 }
 
   async function fetchApplications() {
+    const {data:{user}} = await supabase.auth.getUser();
+    if (!user) return;
     const { data, error } = await supabase
       .from("applications")
-      .select("*")
+      .select("*").eq("user_id",user.id)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -71,44 +69,6 @@ async function handleDeleteApplication(id) {
     }
 
     setApplications(data || []);
-  }
-
-  async function extractJobWithAI({ pageTitle, h1, pageText, jobUrl }) {
-    const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
-
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gpt-5.5-mini",
-        input: `
-Extract job posting information.
-
-Return ONLY valid JSON:
-{
-  "company": "",
-  "role": "",
-  "location": "",
-  "salary": "",
-  "employmentType": "",
-  "workType": "",
-  "confidence": 0
-}
-
-URL: ${jobUrl}
-PAGE TITLE: ${pageTitle}
-H1: ${h1}
-PAGE TEXT:
-${pageText}
-        `,
-      }),
-    });
-
-    const result = await response.json();
-    return JSON.parse(result.output_text || "{}");
   }
 
   async function handleSaveApplication(application) {
@@ -132,7 +92,7 @@ ${pageText}
           job_url: application.job_url,
           updated_at: new Date(),
         })
-        .eq("id", editingApplication.id);
+        .eq("id", editingApplication.id).eq("user_id",user.id);
 
       if (error) {
         console.error(error.message);

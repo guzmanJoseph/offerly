@@ -101,7 +101,7 @@ input {
 }
 
 .page-header p {
-    color: #94A3B8;
+    color: var(--muted);
 
     margin-top: 6px;
 }
@@ -112,18 +112,18 @@ input {
 
 .stat-card {
 
-    background: #111827;
+    background: var(--surface);
 
     border-radius: 16px;
 
     padding: 20px;
 
-    border: 1px solid #1F2937;
+    border: 1px solid var(--line);
 }
 
 .stat-card p {
 
-    color: #94A3B8;
+    color: var(--muted);
 
     margin-bottom: 10px;
 }
@@ -156,11 +156,11 @@ input {
 
     border-radius: 10px;
 
-    background: #020617;
+    background: var(--paper);
 
-    color: white;
+    color: var(--ink);
 
-    border: 1px solid #334155;
+    border: 1px solid var(--line);
 }
 
 .toolbar button {
@@ -180,13 +180,13 @@ input {
 
 .table-card {
 
-    background: #111827;
+    background: var(--surface);
 
     border-radius: 16px;
 
     padding: 20px;
 
-    border: 1px solid #1F2937;
+    border: 1px solid var(--line);
 }
 
 table {
@@ -198,7 +198,7 @@ table {
 
 th {
 
-    color: #94A3B8;
+    color: var(--muted);
 
     text-align: left;
 
@@ -209,7 +209,7 @@ td {
 
     padding: 15px;
 
-    border-top: 1px solid #1F2937;
+    border-top: 1px solid var(--line);
 }
 
 /* ==========================================================
@@ -239,4 +239,11 @@ td {
 
 .status-badge.rejected {
     background: #991B1B;
+}
+.app-shell > .back-to-top {
+  position: fixed; left: calc(18px + env(safe-area-inset-left));
+  bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 10;
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px;
+  padding: 10px 16px; border-radius: 24px; background: #155bc5; color: white;
+  box-shadow: 0 5px 18px #07132c30; font-weight: 650;
 }

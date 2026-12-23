@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
-import "../styles/auth.css";
+import {AuthFrame, PasswordField} from "../components/AuthFrame";
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -27,56 +27,28 @@ export default function ResetPassword() {
     }
 
     setSaving(true);
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    setSaving(false);
-
-    if (updateError) {
-      setError(updateError.message);
-      return;
+    try {
+      const {error} = await supabase.auth.updateUser({password});
+      if(error) return setError(error.message);
+      setMessage("Your password has been updated.");
+      setTimeout(() => navigate("/auth",{replace:true}),1500);
+    } catch {
+      setError("Couldn’t update your password. Please try again.");
+    } finally {
+      setSaving(false);
     }
-
-    setMessage("Your password has been updated.");
-    setTimeout(() => navigate("/auth"), 1500);
   }
 
-  return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <h1 className="auth-logo">Offerly</h1>
-        <h2 className="auth-title">Reset your password</h2>
-        <p className="auth-subtitle">Choose a new password for your account.</p>
-
-        <input
-          className="auth-input"
-          type="password"
-          placeholder="New password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          minLength={6}
-          required
-        />
-
-        <input
-          className="auth-input"
-          type="password"
-          placeholder="Confirm new password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          minLength={6}
-          required
-        />
-
+  return <AuthFrame title="Choose a new password" subtitle="Use at least six characters.">
+    <form onSubmit={handleSubmit}>
+      <fieldset disabled={saving || Boolean(message)}>
+        <PasswordField label="New password" value={password} onChange={setPassword} minLength={6}/>
+        <PasswordField id="confirm" label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} minLength={6}/>
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
-
-        <button className="auth-button" type="submit" disabled={saving}>
-          {saving ? "Updating..." : "Update Password"}
-        </button>
-
-        <Link to="/auth" className="back-to-home">
-          Back to login
-        </Link>
-      </form>
-    </div>
-  );
+        <button className="auth-button" type="submit">{saving?"Updating…":"Update password"}</button>
+      </fieldset>
+    </form>
+    <Link to="/auth" className="auth-switch">Back to login</Link>
+  </AuthFrame>;
 }

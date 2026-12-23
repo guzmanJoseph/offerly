@@ -1,0 +1,28 @@
+name: Offerly Connect queue
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency: offerly-connect
+jobs:
+  process:
+    if: vars.ENABLE_OFFERLY_CONNECT == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Process up to five queued applications
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          CONNECT_WORKER_SECRET: ${{ secrets.CONNECT_WORKER_SECRET }}
+        run: |
+          set -eu
+          test "${#CONNECT_WORKER_SECRET}" -ge 32
+          for i in 1 2 3 4 5; do
+            result=$(curl --proto '=https' --max-time 65 -fsS \
+              "$SUPABASE_URL/functions/v1/offerly-connect" \
+              -H "Authorization: Bearer $CONNECT_WORKER_SECRET" \
+              -H "Content-Type: application/json" -d '{}')
+            if jq -e '.idle == true' >/dev/null <<< "$result"; then break; fi
+            jq -e '.processed == true' >/dev/null <<< "$result"
+          done

@@ -1,7 +1,7 @@
 import type { ApplicationRecord, GmailConnection } from "./types.ts";
 import { refreshGoogleAccessToken } from "./google-auth.ts";
 import { fetchGmailMessage, searchGmailMessages } from "./gmail.ts";
-import { canAutoUpdate, classifyEmailWithAI, validateClassification } from "./classifier.ts";
+import { canAutoUpdate, classifyLocally, validateClassification } from "./classifier.ts";
 import { findMatchingApplication, statusDecision, updateApplicationStatus } from "./applications.ts";
 import { activityAlreadyExists, recordApplicationActivity } from "./activity.ts";
 import { buildGmailQuery, isRecruitingCandidate } from "./filter.ts";
@@ -49,11 +49,11 @@ export async function syncSingleGmailAccount(supabase: any, connection: GmailCon
         await save("ignored", "No recruiting signals"); continue;
       }
       const classification = prior?.classification
-        ? validateClassification(prior.classification) : await classifyEmailWithAI(email);
-      if (classification.eventType === "Unrelated") {
+        ? validateClassification(prior.classification) : classifyLocally(email);
+      if (classification.eventType === "Unrelated" && (!classification.ambiguous || classification.reason === "Application receipt")) {
         await save("ignored", classification.reason, classification); continue;
       }
-      // Cache before mutation: database retries don't pay for another model call.
+      // Cache before mutation: preserve the original review decision on retries.
       await save("pending", "Processing", classification);
       const app = findMatchingApplication(apps, classification, email);
       let reason = !canAutoUpdate(classification, email) ? "Uncertain event or missing supporting evidence"

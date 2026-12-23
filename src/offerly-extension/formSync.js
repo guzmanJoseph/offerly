@@ -10,8 +10,6 @@
  */
 
 window.offerlyFormSync = (() => {
-  const wait = (ms) =>
-    new Promise((resolve) => setTimeout(resolve, ms));
 
   async function apply(tabId) {
     if (!Number.isInteger(tabId)) {
@@ -137,7 +135,7 @@ window.offerlyFormSync = (() => {
             if (invalid) {
               results.stillInvalid.push(label);
             }
-          } catch (error) {
+          } catch {
             results.stillInvalid.push(label);
           }
         }

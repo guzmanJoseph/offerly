@@ -1,199 +1,79 @@
+import {useState} from "react";
+import {Link} from "react-router-dom";
+import {FiArrowRight,FiArrowUpRight,FiCheck,FiChrome,FiCalendar,FiUsers,FiLayers,FiPlayCircle} from "react-icons/fi";
 import "../styles/home.css";
-import { Link } from "react-router-dom";
 
-export default function Home() {
-  return (
-    <div className="home">
-      <div className="home-glow glow-one"></div>
-      <div className="home-glow glow-two"></div>
+const store="https://chromewebstore.google.com/detail/fphkldkkmkhefaknadkfekeappojnoji";
+const sample=[
+  {company:"Orbit",role:"Software Engineer",place:"Austin, TX",color:"#2676df",stage:"Applied",detail:"Application submitted",next:"Check for a reply",date:"May 6"},
+  {company:"Forma",role:"Product Designer",place:"Remote",color:"#7954cc",stage:"Assessment",detail:"Design exercise received",next:"Finish the design exercise",date:"May 8"},
+  {company:"Summit",role:"Platform Engineer",place:"Boston, MA",color:"#008276",stage:"Interview",detail:"Interview scheduled",next:"Prepare for the technical interview",date:"May 10"}
+];
 
-      <nav className="home-navbar">
-        <Link to="/" className="home-logo">
-          <span className="logo-mark">O</span>
-          Offerly
-        </Link>
-
-        <div className="home-nav-links">
-          <a href="#features">Features</a>
-          <a href="#extension">Extension</a>
-          <a href="#tutorial">Tutorial</a>
-          <Link to="/privacy">Privacy</Link>
-        </div>
-
-        <Link to="/auth" className="home-login">
-          Login
-        </Link>
-      </nav>
-
-      <section className="home-hero">
-        <div className="hero-content">
-          <span className="home-badge">
-            ✨ Job Search Management Platform
-          </span>
-
-          <h1>Turn job hunting chaos into a clean, organized system.</h1>
-
-          <p>
-            Track applications, import Gmail updates, save jobs with the
-            Chrome Extension, manage networking, and stay ready for every
-            interview.
-          </p>
-
-          <div className="hero-actions">
-            <Link to="/auth" className="home-primary-btn">
-              Start for Free
-            </Link>
-
-            <a
-              href="https://chromewebstore.google.com/detail/fphkldkkmkhefaknadkfekeappojnoji?utm_source=item-share-cb"
-              className="home-secondary-btn"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Add Chrome Extension
-            </a>
-          </div>
-
-          <div className="hero-mini-stats">
-            <span>28 applications</span>
-            <span>4 interviews</span>
-            <span>1 offer</span>
-          </div>
-        </div>
-
-        <div className="hero-visual">
-          <div className="floating-card card-one">
-            <span>Google</span>
-            <strong>Interview Scheduled</strong>
-          </div>
-
-          <div className="floating-card card-two">
-            <span>LinkedIn Job</span>
-            <strong>Saved to Offerly</strong>
-          </div>
-
-          <img
-            src="/offerly.png"
-            alt="Offerly Dashboard Preview"
-            className="dashboard-preview"
-          />
-        </div>
-      </section>
-
-      <section id="tutorial" className="home-tutorial">
-        <div className="section-heading">
-          <span>Quick walkthrough</span>
-          <h2>See how Offerly works.</h2>
-          <p>
-            Watch a short tour of the tools that keep your job search
-            organized.
-          </p>
-        </div>
-
-        <div className="tutorial-video">
-          <iframe
-            src="https://www.youtube-nocookie.com/embed/7RCoGj-yLs0"
-            title="How to use Offerly"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
-          />
-        </div>
-      </section>
-
-      <section id="features" className="home-features">
-        <div className="section-heading">
-          <span>Features</span>
-          <h2>Everything your job search needs.</h2>
-          <p>
-            Offerly keeps your applications, emails, contacts, and interviews
-            in one smooth workflow.
-          </p>
-        </div>
-
-        <div className="feature-grid">
-          <div className="feature-card">
-            <div className="feature-icon">📋</div>
-            <h3>Application Tracking</h3>
-            <p>Track company, role, status, priority, notes, and dates.</p>
-          </div>
-
-          <div className="feature-card">
-            <div className="feature-icon">📧</div>
-            <h3>Gmail Import</h3>
-            <p>Pull job-related emails into your dashboard automatically.</p>
-          </div>
-
-          <div className="feature-card">
-            <div className="feature-icon">🤝</div>
-            <h3>Networking CRM</h3>
-            <p>Manage recruiters, alumni, referrals, and follow-ups.</p>
-          </div>
-
-          <div className="feature-card">
-            <div className="feature-icon">📅</div>
-            <h3>Calendar View</h3>
-            <p>See interviews, deadlines, and reminders in one place.</p>
-          </div>
-
-          <div className="feature-card">
-            <div className="feature-icon">🧩</div>
-            <h3>Chrome Extension</h3>
-            <p>Save jobs from job boards without leaving the page.</p>
-          </div>
-
-          <div className="feature-card">
-            <div className="feature-icon">📊</div>
-            <h3>Job Search Insights</h3>
-            <p>Understand your response rate and follow-up opportunities.</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="extension" className="home-extension">
-        <div className="extension-copy">
-          <span>Chrome Extension</span>
-          <h2>Save jobs instantly from the web.</h2>
-          <p>
-            Browse job boards like normal. When you find a role you like, save
-            it directly into Offerly with one click.
-          </p>
-
-          <a
-            href="https://chromewebstore.google.com/detail/fphkldkkmkhefaknadkfekeappojnoji?utm_source=item-share-cb"
-            className="home-primary-btn"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Download Extension
-          </a>
-        </div>
-
-        <div className="extension-preview-wrap">
-          <img
-            src="/offerly-extension.png"
-            alt="Offerly Chrome Extension"
-            className="extension-preview"
-          />
-        </div>
-      </section>
-
-      <section className="home-cta">
-        <h2>Ready to make your job search feel easier?</h2>
-        <p>
-          Start organizing applications, interviews, emails, and contacts
-          today.
-        </p>
-
-        <Link to="/auth" className="home-primary-btn">
-          Create Free Account
-        </Link>
-      </section>
-
-      <footer className="home-footer">
-        <span>Offerly</span>
-        <p>© 2026 Offerly. Built to help you land your next offer.</p>
-      </footer>
+function Preview(){
+  const [index,setIndex]=useState(0);
+  const job=sample[index];
+  return <section className="landing-demo" aria-label="Interactive example with fictional applications">
+    <div className="demo-heading"><strong>Applications</strong><span>Interactive example</span></div>
+    <div className="demo-grid">
+      <div className="demo-list" role="group" aria-label="Choose an example application">
+        {sample.map((item,i)=><button key={item.company} aria-pressed={index===i} onClick={()=>setIndex(i)}>
+          <b style={{background:item.color}}>{item.company[0]}</b>
+          <span><strong>{item.company}</strong><small>{item.role}</small></span>
+          <em style={{"--stage":item.color}}>{item.stage}</em>
+        </button>)}
+      </div>
+      <div className="demo-detail" aria-live="polite">
+        <small>{job.company} · {job.place}</small>
+        <h2>{job.role}</h2>
+        <div><FiCheck/>{job.detail}</div>
+        <div><FiCalendar/><span>{job.next}<small>{job.date}</small></span></div>
+      </div>
     </div>
-  );
+  </section>;
+}
+
+export default function Home(){
+  return <div className="home">
+    <nav aria-label="Main">
+      <Link to="/" className="landing-brand"><img src="/offerly.svg" width="34" height="34" alt=""/>Offerly</Link>
+      <div><a href="#features">Features</a><a href="#extension">Extension</a><a href="#tutorial">Tutorial</a></div>
+      <Link to="/auth" className="landing-login">Log in <FiArrowRight/></Link>
+    </nav>
+    <main>
+      <section className="landing-hero">
+        <h1>Your job search,<br/><span>all in one place.</span></h1>
+        <p>Fill out applications with your saved profile, track each role, and know who to follow up with next.</p>
+        <div className="landing-actions">
+          <Link to="/auth?mode=signup" className="landing-primary">Start for free <FiArrowRight/></Link>
+          <a href={store} target="_blank" rel="noreferrer"><FiChrome/> Add to Chrome</a>
+        </div>
+      </section>
+      <Preview/>
+      <section id="features">
+        <h2>From application to interview.</h2>
+        <div className="landing-features">
+          <article><FiLayers/><h3>Track every role</h3><p>Import your spreadsheet or save jobs as you browse. See which applications have moved forward.</p></article>
+          <article><FiUsers/><h3>Find a connection</h3><p>Look for recruiters and alumni in your contacts. Draft a personal introduction and review it before you send.</p></article>
+          <article><FiCalendar/><h3>Plan your next step</h3><p>Keep interviews, deadlines and follow-up reminders together on your calendar.</p></article>
+        </div>
+      </section>
+      <section id="extension">
+        <div><FiChrome/><h2>Apply right in Chrome.</h2><p>Save a job, fill supported fields and check your answers on the employer’s site. You decide when to submit.</p>
+          <a className="landing-primary" href={store} target="_blank" rel="noreferrer">Get the extension <FiArrowUpRight/></a>
+        </div>
+        <div id="tutorial"><h3><FiPlayCircle/> See Offerly in action</h3>
+          <iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/7RCoGj-yLs0" title="How to use Offerly" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>
+        </div>
+      </section>
+      <section className="landing-end"><h2>Ready to get organized?</h2><p>Application tracking and manual networking are free.</p>
+        <Link to="/auth?mode=signup" className="landing-primary">Create your account <FiArrowRight/></Link>
+      </section>
+    </main>
+    <footer><strong>© 2026 Offerly</strong><Link to="/privacy">Privacy</Link>
+      <a href="mailto:jguzmannn05@gmail.com">Support</a>
+      <a href="mailto:jguzmannn05@gmail.com?subject=University%20pilot">University pilots</a>
+      <a href="mailto:jguzmannn05@gmail.com?subject=Offerly%20Pro%20interest">Pro interest</a>
+    </footer>
+  </div>;
 }

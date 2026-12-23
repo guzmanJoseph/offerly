@@ -1,0 +1,1 @@
+Offerly 2.0 prioritizes existing professional relationships and voluntary, individual introductions. Local baseline on main was clean. Vite built with a large chunk warning, 21 Gmail tests passed and ESLint reported 78 errors and 5 warnings. No production inspection or deployment. See ARCHITECTURE.md and PROGRESS.md.

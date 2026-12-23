@@ -1,0 +1,4 @@
+# MV3
+Use an isolated Chrome profile. Inspect backend constants in popup.js and background.js first and point a disposable copy at development services. Never sign into production during QA. Open chrome://extensions, enable Developer mode, Load unpacked and select the copy of src/offerly-extension. Reload after edits. The tracked ZIP has not been regenerated.
+
+Run node --test tests/submission.test.js. In a synthetic harness exercise Greenhouse /company/jobs/123 and Ashby /company/UUID paths. Check hidden messages, account switch, different posting, refresh, advanced statuses and manual fallback. The registration requires a matching saved URL. The worker checks visible text again before a conditional Saved update. A changed posting identity intentionally falls back to manual tracking. The Connect link targets the existing production route, so point it at localhost for testing.

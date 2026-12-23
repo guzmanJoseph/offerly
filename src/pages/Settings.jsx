@@ -1,6 +1,8 @@
+import Referral from "../components/Referral";
+import TestBilling from "../components/TestBilling";
 // src/pages/Settings.jsx
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffectEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/settings.css";
 import { supabase } from "../lib/supabaseClient";
@@ -23,7 +25,7 @@ export default function Settings({ user: providedUser }) {
 
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
-  const [savingPreferences, setSavingPreferences] = useState(false);
+
   const [exportingData, setExportingData] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -38,8 +40,9 @@ export default function Settings({ user: providedUser }) {
     return value.charAt(0).toUpperCase();
   }, [displayName, user?.email]);
 
+  const reload = useEffectEvent(() => loadSettings());
   useEffect(() => {
-    loadSettings();
+    reload();
   }, [providedUser]);
 
   function showMessage(type, text) {
@@ -177,41 +180,6 @@ export default function Settings({ user: providedUser }) {
     }
   }
 
-  function updatePreference(name, value) {
-    setPreferences((current) => ({
-      ...current,
-      [name]: value,
-    }));
-  }
-
-  function handleSavePreferences() {
-    if (!user) return;
-
-    setSavingPreferences(true);
-
-    try {
-      localStorage.setItem(
-        `offerly-settings-${user.id}`,
-        JSON.stringify(preferences)
-      );
-
-      document.documentElement.dataset.theme = preferences.darkMode
-        ? "dark"
-        : "light";
-
-      showMessage("success", "Your preferences have been saved.");
-    } catch (error) {
-      console.error(error);
-
-      showMessage(
-        "error",
-        "We couldn't save your preferences in this browser."
-      );
-    } finally {
-      setSavingPreferences(false);
-    }
-  }
-
   async function handleExportData() {
     if (!user) return;
 
@@ -271,6 +239,20 @@ export default function Settings({ user: providedUser }) {
         events: eventsResult.data ?? [],
       };
 
+      for (const [enabled,table] of [
+        [import.meta.env.VITE_OUTREACH,"offerly_outreach"],
+        [import.meta.env.VITE_STAGE_HISTORY,"offerly_stage_events"]
+      ]) {
+        if (enabled!=="true") continue;
+        const {data,error}=await supabase.from(table).select("*").eq("user_id",user.id);
+        if (error) throw error;
+        exportPayload[table]=data;
+      }
+      if (import.meta.env.VITE_OFFERLY_CONNECT==="true") {
+        const {data,error}=await supabase.functions.invoke("offerly-connect",{body:{action:"export"}});
+        if(error)throw error;
+        exportPayload.connect=data;
+      }
       const file = new Blob(
         [JSON.stringify(exportPayload, null, 2)],
         {
@@ -536,6 +518,8 @@ export default function Settings({ user: providedUser }) {
             </div>
           </section>
 
+          {import.meta.env.VITE_REFERRALS==="true" && <Referral/>}
+          {import.meta.env.VITE_TEST_BILLING==="true" && <TestBilling/>}
           <section className="settings-card danger-zone">
             <div className="settings-card-header">
               <div>

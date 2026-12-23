@@ -27,30 +27,6 @@ export async function loadAutofillProfile() {
   return data;
 }
 
-export async function saveAutofillProfile(profile) {
-  const user = await getAuthenticatedUser();
-
-  const { data, error } = await supabase
-    .from("autofill_profiles")
-    .upsert(
-      {
-        user_id: user.id,
-        profile_data: profile,
-        updated_at: new Date().toISOString(),
-      },
-      {
-        onConflict: "user_id",
-      }
-    )
-    .select("updated_at")
-    .single();
-
-  if (error) throw error;
-
-  return data;
-}
-
-
 export async function clearResumeProfileData() {
   const user = await getAuthenticatedUser();
 
@@ -58,7 +34,7 @@ export async function clearResumeProfileData() {
   // and other settings are preserved.
   const { data: record, error: readError } = await supabase
     .from("autofill_profiles")
-    .select("profile_data")
+    .select("profile_data, updated_at")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -84,20 +60,33 @@ export async function clearResumeProfileData() {
     projects: [],
   };
 
-  const { data, error } = await supabase
-    .from("autofill_profiles")
-    .upsert(
-      {
-        user_id: user.id,
-        profile_data: updated,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" }
-    )
-    .select("profile_data, updated_at")
-    .single();
+  const result = await profileWriter(user.id, record)(updated);
+  return {...result, profile_data:updated};
+}
 
-  if (error) throw error;
-
-  return data;
+// Serialize per-editor writes and reject stale versions instead of overwriting another tab.
+export function profileWriter(owner,initial) {
+  let version=initial?.updated_at;
+  let exists=!!initial;
+  let queue=Promise.resolve();
+  return profile=>{
+    const save=async()=>{
+      const user=await getAuthenticatedUser();
+      if(user.id!==owner) throw new Error("Account changed. Reload to continue.");
+      const payload={profile_data:profile,updated_at:new Date().toISOString()};
+      const table=supabase.from("autofill_profiles");
+      let request;
+      if(exists){
+        request=table.update(payload).eq("user_id",owner);
+        request=version ? request.eq("updated_at",version) : request.is("updated_at",null);
+      } else request=table.insert({user_id:owner,...payload});
+      const {data,error}=await request.select("updated_at").single();
+      if(error || !data) throw new Error("Could not save. Check your connection or reload if another tab changed this profile.");
+      exists=true;
+      version=data.updated_at;
+      return data;
+    };
+    queue=queue.then(save,save);
+    return queue;
+  };
 }

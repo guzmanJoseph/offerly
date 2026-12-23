@@ -1,0 +1,1 @@
+Work locally on feature branches. Preserve existing routes, sessions and user files. Use synthetic fixtures only. Never send messages or submit applications in tests. Run npm test, npm run build and npm run lint. Update PROGRESS.md with evidence and remaining gaps. Keep secrets server-side.

@@ -8,21 +8,20 @@ on:
 
 jobs:
   sync-gmail:
+    if: vars.ENABLE_GMAIL_SYNC == 'true'
     runs-on: ubuntu-latest
 
     steps:
       - name: Invoke scan-gmail Edge Function
         env:
+          GMAIL_CRON_SECRET: ${{ secrets.GMAIL_CRON_SECRET }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          response=$(curl --silent --show-error --fail-with-body \
+          curl --silent --show-error --fail --output /dev/null \
             --request POST \
             "${SUPABASE_URL}/functions/v1/scan-gmail" \
-            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            --header "Authorization: Bearer ${GMAIL_CRON_SECRET}" \
             --header "apikey: ${SUPABASE_ANON_KEY}" \
             --header "Content-Type: application/json" \
-            --data '{}')
-
-          echo "Function response:"
-          echo "$response"
+            --data '{}'

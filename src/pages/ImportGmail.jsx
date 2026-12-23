@@ -10,6 +10,7 @@ import {
   FiShield,
 } from "react-icons/fi";
 import { supabase } from "../lib/supabaseClient";
+import ForwardingInbox from "../components/ForwardingInbox";
 import "../styles/importGmail.css";
 
 function formatDate(date) {
@@ -34,7 +35,9 @@ function getGmailUrl(email) {
     encodeURIComponent(email.message_id);
 }
 
-export default function GmailImport() {
+const enabled = import.meta.env.VITE_ENABLE_GMAIL_SYNC === "true";
+
+export default function GmailImport({userId}) {
   const [connection, setConnection] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncLogs, setSyncLogs] = useState([]);
@@ -43,17 +46,8 @@ export default function GmailImport() {
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState(null);
 
-  useEffect(() => {
-    fetchSyncLogs();
-    fetchReviewEmails();
-
-    saveGmailConnection()
-      .catch((error) => console.error("Could not save Gmail connection:", error))
-      .finally(() => fetchConnection());
-  }, []);
-
   async function fetchConnection() {
-    setLoading(true);
+
 
     try {
       const {
@@ -67,7 +61,7 @@ export default function GmailImport() {
 
       const { data, error } = await supabase
         .from("gmail_connections")
-        .select("*")
+        .select("email,is_connected,last_synced_at,emails_processed,applications_updated")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -187,6 +181,9 @@ export default function GmailImport() {
   }
 
   async function handleConnectGmail() {
+    const {data:{user}}=await supabase.auth.getUser();
+    if (!enabled || !user) return;
+    sessionStorage.setItem("offerly.gmailConsent",user.id);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -293,12 +290,25 @@ export default function GmailImport() {
     });
   }
 
+  useEffect(() => {
+    const consent = sessionStorage.getItem("offerly.gmailConsent");
+    sessionStorage.removeItem("offerly.gmailConsent");
+    supabase.auth.getUser().then(({data:{user}})=>{
+      if (!user) return;
+      fetchSyncLogs();
+      fetchReviewEmails();
+      if (enabled && consent === user.id) return saveGmailConnection();
+    })
+      .catch((error) => console.error("Could not save Gmail connection:", error))
+      .finally(() => fetchConnection());
+  }, []);
+
   if (loading) {
     return (
       <section className="gmail-page">
         <div className="gmail-page-heading">
           <span className="gmail-eyebrow">Email updates</span>
-          <h1>Gmail sync</h1>
+          <h1>{import.meta.env.VITE_INBOX_DOMAIN ? "Offerly Inbox" : "Gmail sync"}</h1>
           <p>Loading your Gmail connection…</p>
         </div>
         <div className="gmail-loading-card" role="status">
@@ -316,11 +326,12 @@ export default function GmailImport() {
       <header className="gmail-page-heading">
         <div>
           <span className="gmail-eyebrow">Email updates</span>
-          <h1>Gmail sync</h1>
-          <p>Review what Offerly reads and exactly which application details it can update.</p>
+          <h1>{import.meta.env.VITE_INBOX_DOMAIN ? "Offerly Inbox" : "Gmail sync"}</h1>
+          <p>{import.meta.env.VITE_INBOX_DOMAIN ? "Forward recruiting emails and automatically update clear matches." : "Review your Gmail connection and application updates."}</p>
         </div>
       </header>
 
+      <ForwardingInbox userId={userId} />
       {syncMessage && (
         <div className={"gmail-notice gmail-notice-" + syncMessage.type} role="status">
           <span className="gmail-notice-icon" aria-hidden="true">
@@ -341,6 +352,7 @@ export default function GmailImport() {
         </div>
       )}
 
+      {(!import.meta.env.VITE_INBOX_DOMAIN || connected || enabled) && <>
       <section className="gmail-connection-card" aria-labelledby="gmail-connection-title">
         <div className="gmail-connection-top">
           <div className="gmail-connection-identity">
@@ -351,7 +363,7 @@ export default function GmailImport() {
                 {connected ? connection.email || "Gmail connected" : "Connect your Gmail"}
               </h2>
               <p>
-                {connected
+                {!enabled ? "Sync is paused. You can still use manual tracking and CSV import." : connected
                   ? "Background sync is enabled for this account."
                   : "Connect an account to find hiring updates in your inbox."}
               </p>
@@ -391,13 +403,13 @@ export default function GmailImport() {
               <button
                 className="gmail-button gmail-button-primary"
                 onClick={handleTestSync}
-                disabled={syncing}
+                disabled={!enabled || syncing}
                 type="button"
               >
                 <FiRefreshCw className={syncing ? "gmail-spinning" : ""} aria-hidden="true" />
                 {syncing ? "Syncing inbox…" : "Sync now"}
               </button>
-              <button className="gmail-button gmail-button-secondary" onClick={handleConnectGmail} type="button">
+              <button className="gmail-button gmail-button-secondary" disabled={!enabled} onClick={handleConnectGmail} type="button">
                 Reconnect account
               </button>
               <button className="gmail-button gmail-button-danger" onClick={handleDisconnectGmail} type="button">
@@ -412,7 +424,7 @@ export default function GmailImport() {
               Gmail access is read-only. Offerly looks for recruiting messages and uses them
               to update matching application statuses.
             </p>
-            <button className="gmail-button gmail-button-primary" onClick={handleConnectGmail} type="button">
+            <button className="gmail-button gmail-button-primary" disabled={!enabled} onClick={handleConnectGmail} type="button">
               <FiMail aria-hidden="true" />
               Connect Gmail
             </button>
@@ -561,6 +573,7 @@ export default function GmailImport() {
           </section>
         </>
       )}
+      </>}
     </section>
   );
 }

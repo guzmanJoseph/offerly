@@ -21,8 +21,8 @@
 }
 
 .settings-user-summary{
-    background:#111827;
-    border:1px solid #1f2937;
+    background:var(--surface);
+    border:1px solid var(--line);
     border-radius:18px;
     padding:22px;
 
@@ -50,13 +50,13 @@
 
 .settings-user-summary h2{
     margin:0;
-    color:white;
+    color:var(--ink);
     font-size:1rem;
 }
 
 .settings-user-summary p{
     margin-top:4px;
-    color:#94a3b8;
+    color:var(--muted);
     font-size:.85rem;
 }
 
@@ -65,15 +65,15 @@
     flex-direction:column;
     gap:8px;
 
-    background:#111827;
-    border:1px solid #1f2937;
+    background:var(--surface);
+    border:1px solid var(--line);
     border-radius:18px;
     padding:12px;
 }
 
 .settings-navigation a{
     text-decoration:none;
-    color:#cbd5e1;
+    color:var(--ink);
 
     padding:10px 14px;
 
@@ -83,8 +83,8 @@
 }
 
 .settings-navigation a:hover{
-    background:#1f2937;
-    color:white;
+    background:var(--line);
+    color:var(--ink);
 }
 
 .settings-content{
@@ -94,8 +94,8 @@
 }
 
 .settings-card{
-    background:#111827;
-    border:1px solid #1f2937;
+    background:var(--surface);
+    border:1px solid var(--line);
     border-radius:18px;
     padding:24px;
 }
@@ -106,12 +106,12 @@
 
 .settings-card-header h2{
     margin:0;
-    color:white;
+    color:var(--ink);
 }
 
 .settings-card-header p{
     margin-top:6px;
-    color:#94a3b8;
+    color:var(--muted);
     font-size:.9rem;
 }
 
@@ -128,20 +128,20 @@
 }
 
 .settings-field span{
-    color:#d1d5db;
+    color:var(--ink);
     font-weight:600;
 }
 
 .settings-field small{
-    color:#6b7280;
+    color:var(--muted);
     font-size:.78rem;
 }
 
 .settings-field input,
 .settings-card select{
-    background:#020617;
+    background:var(--paper);
     border:1px solid #374151;
-    color:white;
+    color:var(--ink);
 
     border-radius:12px;
     padding:12px 14px;
@@ -171,7 +171,7 @@
 
     padding:18px 0;
 
-    border-bottom:1px solid #1f2937;
+    border-bottom:1px solid var(--line);
 }
 
 .setting-row:last-child{
@@ -180,12 +180,12 @@
 
 .setting-copy h3{
     margin:0;
-    color:white;
+    color:var(--ink);
 }
 
 .setting-copy p{
     margin-top:4px;
-    color:#94a3b8;
+    color:var(--muted);
     font-size:.88rem;
 }
 
@@ -270,12 +270,12 @@
 }
 
 .secondary-btn{
-    background:#1f2937;
-    color:white;
+    background:var(--line);
+    color:var(--ink);
 }
 
 .secondary-btn:hover{
-    background:#293548;
+    background:var(--line);
 }
 
 .danger-zone{
@@ -307,7 +307,7 @@
 
 .account-action-row p{
     margin-top:4px;
-    color:#94a3b8;
+    color:var(--muted);
     font-size:.88rem;
 }
 
@@ -326,7 +326,7 @@
 
 .settings-message.error{
     background:rgba(239,68,68,.15);
-    color:#f87171;
+    color:var(--danger);
 }
 
 .settings-loading{
@@ -343,7 +343,7 @@
 
     border-radius:50%;
 
-    border:3px solid #1f2937;
+    border:3px solid var(--line);
     border-top-color:#3b82f6;
 
     animation:spin .8s linear infinite;

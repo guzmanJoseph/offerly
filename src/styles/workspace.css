@@ -1,0 +1,98 @@
+.app-shell {
+  color-scheme: light;
+  --paper: light-dark(#f5f5f7,#0b0b0d);
+  --surface: light-dark(#fff,#18181b);
+  --ink: light-dark(#1d1d1f,#f5f5f7);
+  --muted: light-dark(#5c5c63,#b3b3be);
+  --line: light-dark(#dedee3,#35353b);
+  --action: light-dark(#005cc5,#74baff);
+  font-family: system-ui,sans-serif;
+  --card: var(--surface);
+  --border: var(--line);
+  --danger: light-dark(#b42332,#ff969e);
+  background:linear-gradient(125deg,color-mix(in srgb,var(--action) 6%,var(--paper)),var(--paper) 65%);
+  color: var(--ink);
+}
+[data-workspace=dark] .app-shell { color-scheme: dark }
+@media(prefers-color-scheme:dark) {
+  [data-workspace=system] .app-shell { color-scheme: dark }
+}
+.app-shell .main-content {min-width:0;color:var(--ink)}
+.app-shell .sidebar {background:var(--surface);border-color:var(--line);box-shadow:none;flex-shrink:0;overflow:auto}
+.app-shell .sidebar .logo {font:700 21px system-ui;color:var(--ink);-webkit-text-fill-color:currentColor;background:none}
+.app-shell .sidebar-brand {gap:8px}
+.app-shell .sidebar-logo {width:32px;height:32px}
+.app-shell .sidebar-nav {gap:5px}
+.app-shell .sidebar-nav a,.app-shell .tool,.app-shell .logout-btn,.app-shell .sidebar-menu-toggle {
+  background:transparent;color:var(--ink);border:0;box-shadow:none;border-radius:10px;padding:10px;
+  font:500 14px system-ui;transform:none
+}
+.app-shell .sidebar-nav a,.app-shell .tool {display:flex;align-items:center;gap:10px}
+.app-shell .sidebar-nav a:hover,.app-shell .sidebar-nav a.active,.app-shell .tool:hover,.app-shell .logout-btn:hover {background:var(--paper);color:var(--action)}
+.app-shell .sidebar-nav a.active::before {display:none}
+.app-shell :focus-visible {outline:3px solid var(--action);outline-offset:2px}
+.app-shell .panel {padding:clamp(16px,3vw,28px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 12px #00000006}
+.palette {margin:auto;width:min(420px,94vw)}
+.palette::backdrop {background:#10101866}
+.app-shell .panel :is(input,select,textarea) {padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;max-width:100%}
+.palette input,.panel textarea {width:100%}
+@media(prefers-reduced-motion:reduce){.app-shell * {transition:none!important;animation:none!important}}
+.connect-link {color:var(--action);font-size:13px;text-decoration:underline;white-space:nowrap}
+.app-shell .networking-page {color:var(--ink);min-width:0}
+.app-shell .networking-page :is(h1,h2,h3,strong,.networking-search input,.networking-table td,.networking-follow-up-date,.networking-card-follow-up strong) {color:var(--ink)}
+.app-shell .networking-page :is(.networking-stat-card,.networking-table-card,.networking-contact-card,.networking-search,.networking-filter select,.networking-result-count,.networking-empty,.networking-feedback,.networking-table th,.networking-table tr) {
+  background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:none
+}
+.app-shell .networking-page :is(.networking-header p,.networking-list-header p,.networking-stat-card p,.networking-person-copy span,.networking-company-copy span,.networking-contact-card-details,.networking-card-follow-up,.discovery p) {color:var(--muted)}
+.app-shell .networking-page .networking-eyebrow {color:var(--action)}
+.app-shell .networking-page .networking-add-button {color:white;background:#005cc5;box-shadow:none}
+.discovery {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:22px;overflow-wrap:anywhere}
+.discovery h2 {font-size:20px}
+.discovery h3 {font-size:16px;margin-top:10px}
+.discovery p {font-size:14px;line-height:1.55}
+.discovery article {border-block:1px solid var(--line);padding:14px 0;line-height:1.8}
+.discovery fieldset {min-width:0;border:none;display:grid;gap:12px;margin-top:14px}
+.discovery :is(input,select) {width:fit-content;min-width:0}
+.discovery .choices {display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.app-shell .discovery .tool {color:var(--action);background:var(--paper);width:fit-content;white-space:normal}
+.app-shell .discovery .tool:hover {text-decoration:underline}
+.app-shell .sidebar-nav:has(dialog[open]) {display:flex}
+
+/* Shared top navigation for every signed-in route. */
+@media(min-width:761px){
+  .app-shell {flex-direction:column}
+  .app-shell .sidebar {min-height:0;height:auto;width:100%;max-width:none;position:static;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:14px;padding:18px 3vw;background:none;border:none;overflow:visible}
+  .app-shell .sidebar-brand {margin:0}
+  .app-shell .sidebar .sidebar-logo {display:block;filter:none;border-radius:0}
+  .app-shell .sidebar .logo {display:block;font-size:24px}
+  .app-shell .sidebar-nav {flex:0 1 auto;flex-direction:row;flex-wrap:wrap;justify-content:center;border-radius:28px;padding:6px;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(16px);box-shadow:0 4px 16px #1425510b}
+  .app-shell .sidebar .sidebar-nav a {border-radius:24px;padding:9px 12px;font-size:14px}
+  .app-shell .sidebar-nav a.active {background:var(--surface);color:var(--ink);font-weight:650;box-shadow:0 4px 12px #1425510c}
+  .app-shell .sidebar .sidebar-nav a span {display:inline}
+  .app-shell .sidebar-nav a svg {display:none}
+  .app-shell .logout-btn {margin:0;width:auto;white-space:nowrap}
+}
+@media(prefers-reduced-transparency:reduce) {
+  .app-shell .sidebar-nav {background:var(--surface);backdrop-filter:none}
+}
+
+/* Shared dialog surfaces follow the workspace appearance. */
+.app-shell :is(.event-modal,.contact-modal,.application-modal,.calendar-card) {
+  background:var(--surface);
+  color:var(--ink);
+  border-color:var(--line);
+  box-shadow:0 8px 32px #14255112;
+}
+.app-shell :is(.event-modal,.contact-modal,.application-modal) :is(h2,label,.modal-header button,.modal-close-button,.contact-modal-close,.secondary-button,.contact-cancel-button) {
+  color:var(--ink);
+}
+.app-shell :is(.event-modal,.contact-modal,.application-modal) :is(input,textarea,select,option,.modal-close-button,.contact-modal-close,.secondary-button,.contact-cancel-button,.modal-header button) {
+  background:var(--paper);
+  color:var(--ink);
+  border-color:var(--line);
+}
+.app-shell :is(.contact-modal,.event-modal) :is(p,.calendar-checkbox) {color:var(--muted)}
+.app-shell .toolbar input::placeholder {color:var(--muted)}
+.app-shell .table-card {color:var(--ink);background:var(--surface);border-color:var(--line)}
+.app-shell .status-badge:is(.applied,.interview,.offer,.rejected),.app-shell .action-btn:hover {color:white}
+.app-shell .settings-message.success {color:light-dark(#146639,#83ecaf)}

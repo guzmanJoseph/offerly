@@ -36,26 +36,17 @@ export default function Privacy() {
             Offerly.
           </li>
           <li>
-            Optional Gmail information, if you choose to connect your Gmail
-            account.
+            Messages you choose to forward to your private Offerly address.
           </li>
         </ul>
 
-        <h2>Gmail Access and Use</h2>
-
+        <h2>Forwarded email</h2>
         <p>
-          If you connect Gmail, Offerly uses the Gmail API to read email
-          messages and identify recruiting-related updates. This can include
-          message senders, subjects, dates, and message text. Offerly uses this
-          information to identify application confirmations, assessments,
-          interviews, rejections, offers, and other recruiting updates, and to
-          create or update records in your Offerly application tracker.
-        </p>
-
-        <p>
-          Offerly does not send, modify, or delete messages in your Gmail
-          account. Gmail access is optional, and you can disconnect Gmail in
-          Offerly at any time.
+          Offerly Inbox works without mailbox access. You choose which messages
+          to forward, individually or through a filter in your email provider.
+          Cloudflare processes incoming mail and discards attachments. Offerly
+          processes the subject and up to 8,000 characters of message text to
+          automatically update uniquely matched applications. Uncertain matches stay in Inbox for review.
         </p>
 
         <h2>How We Use Information</h2>
@@ -63,8 +54,7 @@ export default function Privacy() {
         <p>
           We use information to provide and maintain Offerly’s features,
           including saving job postings, managing applications and networking
-          contacts, and importing recruiting updates from Gmail when you connect
-          it.
+          contacts, and reviewing recruiting updates you forward.
         </p>
 
         <p>
@@ -77,19 +67,36 @@ export default function Privacy() {
         <h2>Chrome Extension</h2>
 
         <p>
-          When you explicitly choose to save a job using the Offerly Chrome
-          Extension, it reads information from the currently open job page to
-          help create a job record. It does not monitor your browsing activity
-          or collect information from other websites.
+          The extension reads the active job page and can save a posting
+          from its structured data. If you request AI suggestions, Offerly
+          receives the posting URL, title, heading and page text. On recognized
+          Greenhouse, Ashby and Workday pages, the extension checks visible
+          confirmations before updating saved jobs. No employer form is
+          submitted by Offerly. Check the status in Applications.
+        </p>
+        <p>
+          Drafting sends the question, job description, existing answer and
+          selected professional profile information to OpenAI through Offerly.
+          Review a suggestion before inserting it. Once inserted, the site can
+          read the answer. Autofill may also attach your selected default résumé.
+        </p>
+
+        <h2>Offerly Connect</h2>
+        <p>
+          Opening a search shares the search terms with LinkedIn or Google.
+          Terms can include the employer, job title, location or university.
+          Creating a template runs in your browser. Choosing AI editing sends
+          the visible draft, tone and message type to OpenAI through Offerly.
+          Remove private information before requesting edits. You decide
+          whether to send the result outside Offerly.
         </p>
 
         <h2>AI Processing</h2>
 
         <p>
-          Offerly may use the OpenAI API to classify recruiting messages and
-          extract job-related details needed for Offerly features. Offerly may
-          also use AI to extract structured information from job postings you
-          choose to save. When this processing is used, information is sent to
+          Offerly uses local rules to suggest a status. If you choose Suggest with AI,
+          Offerly sends the forwarded subject and preview to OpenAI. When you request
+          AI extraction of a job posting, Offerly sends posting information to
           OpenAI for that purpose.
         </p>
 
@@ -113,20 +120,17 @@ export default function Privacy() {
           policies.
         </p>
 
-        <h2>Gmail Data Retention and Deletion</h2>
-
+        <h2>Forwarded email retention and deletion</h2>
         <p>
-          Offerly retains application information created from Gmail, such as
-          employer, role, and recruiting status, while it is associated with
-          your Offerly account. You can delete saved application records or
-          request deletion of your Offerly account.
+          Offerly stores the subject, a preview of up to 600 characters or a
+          forwarding code, a suggested status, a timestamp and a duplicate
+          identifier until you delete the message or apply the update.
+          Automatic updates replace the email with the company, role and status change until you remove it. Deleting the preview leaves the original in your mailbox.
         </p>
-
         <p>
-          When you disconnect Gmail, Offerly stops future Gmail access and syncs
-          and deletes the stored Gmail authorization tokens. Disconnecting Gmail
-          does not automatically delete application records already saved in
-          Offerly.
+          Remove forwarding filters in your email provider and disable your
+          Offerly address to stop new deliveries. Existing previews and saved
+          applications remain until you remove them.
         </p>
 
         <p>
@@ -155,7 +159,7 @@ export default function Privacy() {
         <h2>Your Choices and Requests</h2>
 
         <p>
-          You can choose whether to connect Gmail, disconnect it at any time,
+          You can stop forwarding at any time
           and request deletion of your information or Offerly account. To make a
           privacy or deletion request, contact us using the email below.
         </p>

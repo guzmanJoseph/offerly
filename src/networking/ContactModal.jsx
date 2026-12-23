@@ -1,31 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import "../styles/networking.css";
-
-const EMPTY_FORM = {
-  name: "",
-  company: "",
-  role: "",
-  email: "",
-  phone: "",
-  linkedin_url: "",
-  relationship_type: "Alumni",
-  status: "Want to Reach Out",
-  source: "LinkedIn",
-  last_contacted: "",
-  next_follow_up: "",
-  notes: "",
-};
 
 export default function ContactModal({
   contact,
   onClose,
   onSave,
 }) {
-  const [formData, setFormData] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setFormData({
+  const [formData, setFormData] = useState(() => ({
       name: contact?.name || "",
       company: contact?.company || "",
       role: contact?.role || "",
@@ -33,7 +15,7 @@ export default function ContactModal({
       phone: contact?.phone || "",
       linkedin_url: contact?.linkedin_url || "",
       relationship_type:
-        contact?.relationship_type || "Alumni",
+        contact?.relationship_type || "Other",
       status:
         contact?.status || "Want to Reach Out",
       source: contact?.source || "LinkedIn",
@@ -42,8 +24,7 @@ export default function ContactModal({
       next_follow_up:
         contact?.next_follow_up || "",
       notes: contact?.notes || "",
-    });
-  }, [contact]);
+  }));
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -96,7 +77,7 @@ export default function ContactModal({
             </span>
 
             <h2 id="contact-modal-title">
-              {contact
+              {contact?.id
                 ? "Edit contact"
                 : "Add a contact"}
             </h2>
@@ -329,7 +310,7 @@ export default function ContactModal({
             >
               {saving
                 ? "Saving..."
-                : contact
+                : contact?.id
                   ? "Save changes"
                   : "Add contact"}
             </button>

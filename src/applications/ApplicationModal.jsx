@@ -1,4 +1,5 @@
 
+import ApplicationContext from "./ApplicationContext";
 import { useState } from "react";
 import "../styles/applications.css";
 
@@ -76,6 +77,7 @@ export default function ApplicationModal({
           </button>
         </div>
 
+        {application?.id && <ApplicationContext job={application}/>}
         <input
           name="company"
           placeholder="Company"
@@ -109,6 +111,8 @@ export default function ApplicationModal({
           value={formData.status}
           onChange={handleChange}
         >
+          {formData.status && !["Saved","Applied","Assessment","Interview","Offer","Rejected"].includes(formData.status) &&
+            <option value={formData.status}>{formData.status}</option>}
           <option value="Saved">Saved</option>
           <option value="Applied">Applied</option>
           <option value="Assessment">Assessment</option>
@@ -164,7 +168,7 @@ export default function ApplicationModal({
           type="submit"
           className="save-button"
         >
-          {application
+          {application?.id
             ? "Update Application"
             : "Save Application"}
         </button>

@@ -26,7 +26,7 @@
 
 .modal-header button {
   background: transparent;
-  color: white;
+  color: var(--ink);
   font-size: 20px;
 }
 
@@ -34,9 +34,9 @@
 .application-modal select {
   padding: 12px;
   border-radius: 10px;
-  border: 1px solid #334155;
-  background: #020617;
-  color: white;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .save-button {
@@ -81,7 +81,7 @@
 
     background: transparent;
 
-    color: white;
+    color: var(--ink);
 
     display: flex;
 
@@ -113,7 +113,7 @@
   border-radius: 12px;
   border: none;
   background: rgba(239, 68, 68, 0.12);
-  color: #f87171;
+  color: var(--danger);
   cursor: pointer;
 }
 
@@ -128,3 +128,8 @@
   justify-content: flex-start;
   gap: 8px;
 }
+.modal-backdrop:has(.application-modal) {z-index:100}
+.application-modal {max-height:92dvh;overflow:auto}
+.application-modal>* {flex-shrink:0}
+.application-context {display:grid;gap:7px;font:14px/1.4 system-ui;overflow-wrap:anywhere}
+.application-context a {color:var(--action);text-decoration:underline}

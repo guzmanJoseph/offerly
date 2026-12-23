@@ -1,0 +1,33 @@
+.setup {
+  max-width:800px;margin:3vh auto;padding:clamp(20px,4vw,52px);
+  background:color-mix(in srgb,var(--surface) 90%,transparent);
+  backdrop-filter:blur(18px);box-shadow:0 16px 56px #1224430d;
+  border:1px solid var(--line);border-radius:32px;line-height:1.5;
+}
+.setup header,.setup footer,.setup-row {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.setup header {color:var(--muted);font-size:14px}
+.setup progress {flex:1;min-width:60px;height:7px;accent-color:var(--action)}
+.setup h1 {font-size:clamp(28px,4vw,44px);letter-spacing:-.04em;line-height:1.12;margin:26px 0}
+.setup h2 {font-size:20px;margin-top:15px}
+.setup :is(p,small) {color:var(--muted);display:block;margin:8px 0}
+.setup fieldset {border:0;min-width:0}
+.setup-content {animation:setup-enter .2s ease-out}
+@keyframes setup-enter {from {opacity:0;transform:translateY(5px)}}
+.setup button,.setup a,.setup summary {cursor:pointer;font:550 15px system-ui;color:var(--action);background:transparent;padding:12px;border-radius:15px}
+.setup a {display:block;text-decoration:underline}
+.setup button:hover {background:var(--paper)}
+.setup button:disabled {opacity:.55;cursor:default}
+.setup-options,.setup-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.setup-options button {display:flex;text-align:left;justify-content:space-between;align-items:center;gap:10px;min-height:76px;padding:18px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.setup-options button[aria-pressed=true] {color:var(--action);border-color:currentColor;background:color-mix(in srgb,var(--action) 8%,var(--surface))}
+.setup label {display:grid;gap:6px;min-width:0;font-size:14px}
+.setup :is(input,select,textarea) {width:100%;min-width:0;padding:12px;border-radius:12px;background:var(--paper);color:var(--ink);border:1px solid var(--line);font:16px system-ui}
+.setup .setup-upload {margin:24px 0;padding:20px;border:1px dashed var(--line);border-radius:18px;font-weight:600}
+.setup input::file-selector-button {cursor:pointer;color:var(--action);border:none;background:transparent;font:inherit}
+.setup .setup-primary {background:#0566d7;color:white;padding:13px 23px;border-radius:28px;margin-left:auto}
+.setup footer,.setup-entry,.setup-row,.setup details {border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.setup-row span {flex:1;overflow-wrap:anywhere}
+.setup-row button {margin-left:auto}
+.setup [role=alert] {color:var(--danger)}
+@media(max-width:620px){.setup-options,.setup-grid{grid-template-columns:1fr}.setup-options button{min-height:56px}.setup{margin:0 auto}.setup .setup-primary{width:100%}}
+@media(prefers-reduced-transparency:reduce){.setup{background:var(--surface);backdrop-filter:none}}

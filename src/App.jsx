@@ -1,3 +1,4 @@
+import ExtensionConsent from "./pages/ExtensionConsent";
 import { useEffect, useState } from "react";
 import {
   Routes,
@@ -9,6 +10,8 @@ import { supabase } from "./lib/supabaseClient";
 
 import Layout from "./layout/Layout";
 
+import Insights from "./pages/Insights";
+import FirstRun from "./pages/FirstRun";
 import Dashboard from "./pages/Dashboard";
 import Applications from "./pages/Applications";
 import Auth from "./pages/Auth";
@@ -16,7 +19,7 @@ import CalendarPage from "./pages/Calendar";
 import Networking from "./pages/Networking";
 import Settings from "./pages/Settings";
 import AutofillProfile from "./pages/AutofillProfile";
-import ImportGmail from "./pages/ImportGmail";
+import Inbox from "./pages/Inbox";
 import Privacy from "./pages/Privacy";
 import Home from "./pages/Home";
 import ResetPassword from "./pages/ResetPassword";
@@ -41,6 +44,9 @@ export default function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
       (_event, newSession) => {
+        if(_event==="SIGNED_OUT" && location.origin==="https://offerlyjob.com" && import.meta.env.VITE_EXTENSION_CLIENT_ID){
+          window.chrome?.runtime?.sendMessage?.("fphkldkkmkhefaknadkfekeappojnoji",{type:"OFFERLY_WEB_LOGOUT"},()=>void window.chrome.runtime.lastError);
+        }
         authEventReceived = true;
 
         if (!mounted) return;
@@ -82,7 +88,7 @@ export default function App() {
 
   const protectedPage = (child) => (
     <ProtectedRoute session={session}>
-      <Layout>{child}</Layout>
+      <Layout key={session?.user?.id}>{child}</Layout>
     </ProtectedRoute>
   );
 
@@ -103,6 +109,7 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/extension/consent" element={<ExtensionConsent key={session?.user?.id} user={session?.user}/>}/>
       <Route
         path="/"
         element={
@@ -133,24 +140,28 @@ export default function App() {
 
       <Route
         path="/dashboard"
-        element={protectedPage(<Dashboard />)}
+        element={protectedPage(<FirstRun user={session?.user}><Dashboard completed={session?.user?.user_metadata?.forwardingGuideComplete===true} userId={session?.user?.id} /></FirstRun>)}
       />
+
+      {import.meta.env.VITE_OUTREACH==="true" && <Route path="/insights" element={protectedPage(<Insights />)}/>}
 
       <Route
         path="/applications"
         element={protectedPage(<Applications />)}
       />
 
+      <Route path="/setup" element={protectedPage(<FirstRun key="manual" manual user={session?.user}/>)} />
       <Route
         path="/autofill-profile"
         element={protectedPage(
-          <AutofillProfile onboarding={false} />
+          <AutofillProfile user={session?.user} />
         )}
       />
 
+      <Route path="/gmail-import" element={<Navigate to="/inbox" replace />} />
       <Route
-        path="/gmail-import"
-        element={protectedPage(<ImportGmail />)}
+        path="/inbox"
+        element={protectedPage(<Inbox completed={session?.user?.user_metadata?.forwardingGuideComplete===true} userId={session?.user?.id} />)}
       />
 
       <Route

@@ -1,0 +1,76 @@
+.app-shell .main-content:has(.pipeline) {
+  padding:clamp(16px,3vw,52px);
+}
+.pipeline {font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pipeline header,.pipeline footer,.pipeline b {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pipeline h1 {margin-right:auto;font-size:clamp(28px,3vw,42px);letter-spacing:-.035em}
+.pipeline small {vertical-align:middle;color:var(--action);background:color-mix(in srgb,var(--action) 9%,transparent);font-size:18px;border-radius:24px;padding:5px 14px}
+.pipeline :is(button,input,select) {font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:9px 13px;cursor:pointer}
+.pipeline .primary {background:#006ad8;color:white;font-weight:600;border:none;padding:12px 18px}
+.pipeline :focus-visible {outline:3px solid var(--action);outline-offset:2px}
+.pipeline :is(article,.flow) {background:var(--surface);border-radius:19px;box-shadow:0 5px 18px #1125500c;padding:16px}
+.pipeline .flow {margin:26px 0;padding:clamp(16px,2vw,32px);border-radius:26px}
+.pipeline summary {cursor:pointer;font-weight:600}
+.pipeline .flow>summary {font-size:21px}
+.pipeline summary span {float:right;font-size:14px;font-weight:400}
+.pipeline :is(span,p) {color:var(--muted)}
+.pipeline p:not(:empty) {margin-top:10px}
+.pipeline .ribbons,.pipeline .drill {overflow:auto}
+.pipeline svg {width:100%;display:block}
+.pipeline text {fill:var(--ink);font-weight:650;paint-order:stroke;stroke:var(--surface);stroke-width:5px}
+.pipeline table {text-align:left;border-spacing:10px}
+.pipeline .drill {max-height:200px}
+.pipeline .lanes {display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:80px}
+.pipeline section {flex:1 0 196px;min-width:0;scroll-snap-align:start;min-height:230px}
+.pipeline section[data-over=true] {background:color-mix(in srgb,var(--action) 10%,transparent)}
+.pipeline section header {position:sticky;top:0;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(14px);padding:12px 5px;justify-content:space-between;border-radius:12px}
+.pipeline h2 {width:100%;font-size:18px;overflow-wrap:anywhere}
+.pipeline h2 i {display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:9px}
+.pipeline header strong {font-size:32px}
+.pipeline article {margin:8px 0 14px}
+.pipeline .job {display:grid;gap:13px;padding:0;border:0;text-align:left;width:100%;overflow-wrap:anywhere}
+.pipeline b i {background:#213651;color:white;border-radius:10px;padding:7px;font:600 17px system-ui;min-width:36px;text-align:center}
+.pipeline .job strong {font-size:16px}
+.pipeline footer {margin-top:14px;border-top:1px solid var(--line);padding-top:10px;justify-content:space-between;font-size:12px}
+.pipeline footer select {padding:4px}
+.pipeline a {color:var(--action);font-weight:600}
+.pipeline .vacant {border:1px dashed var(--line);text-align:center;padding:30px 4px;border-radius:18px}
+@media(max-width:760px) {
+  .pipeline section {flex-basis:85%}
+  .pipeline summary span {display:block;float:none;margin-top:8px}
+  .pipeline h1 {width:100%}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .pipeline section header {background:var(--paper);backdrop-filter:none}
+  .pipeline :is(article,.flow) {border:1px solid currentColor}
+  .pipeline :is(p,span) {color:var(--ink)}
+}
+@media(min-width:1100px){
+  .app-shell:has(.pipeline) .main-content {padding-top:16px}
+}
+.pipeline .inbox-alert { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:12px 0; padding:14px 18px; border-radius:14px; background:color-mix(in srgb,#4285ff 12%,transparent); }
+.pipeline .inbox-alert a { color:inherit; font-weight:600; }
+
+/* Use the page for vertical scrolling. Keep sticky headers when all five lanes fit. */
+.board-viewport {container-type:inline-size}
+@container (min-width:1044px) {
+  .pipeline .lanes:not(:has(> section:nth-child(6))) {overflow:visible}
+}
+.pipeline button.back-to-top {
+  position:fixed; z-index:10;
+  right:calc(18px + env(safe-area-inset-right));
+  bottom:calc(18px + env(safe-area-inset-bottom));
+  display:inline-flex; align-items:center; gap:7px; min-height:44px;
+  padding:10px 16px; border:1px solid var(--line); border-radius:24px;
+  background:var(--ink); color:var(--surface); font-weight:650;
+  box-shadow:0 5px 18px #07132c30;
+}
+.pipeline .back-to-top svg {width:18px}
+
+.pipeline .board-search {display:flex;align-items:center;gap:10px;width:min(100%,380px);margin:18px 0;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted);box-shadow:0 4px 14px #1125500a}
+.pipeline .board-search:focus-within {outline:2px solid var(--action);outline-offset:2px}
+.pipeline .board-search svg {width:19px;height:19px;flex:none}
+.pipeline .board-search input {width:100%;min-width:0;padding:12px 0;border:0;outline:0;background:transparent;cursor:text}
+.pipeline button.delete-job {display:inline-grid;place-items:center;width:40px;height:40px;padding:10px;border:1px solid transparent;border-radius:12px;color:#b42332;background:transparent}
+.pipeline button.delete-job:hover {background:#feecef;border-color:#f9cbd1}
+.pipeline .delete-job svg {width:18px;height:18px}

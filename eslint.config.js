@@ -7,6 +7,14 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 export default defineConfig([
   globalIgnores(['dist']),
   {
+    files: ['src/offerly-extension/*.js'],
+    languageOptions: { globals: { chrome: 'readonly', getValidSession: 'readonly', authenticatedRequest: 'readonly' } },
+  },
+  {
+    files: ['src/offerly-extension/background.js'],
+    languageOptions: { globals: { importScripts: 'readonly' } },
+  },
+  {
     files: ['**/*.{js,jsx}'],
     extends: [
       js.configs.recommended,

@@ -236,6 +236,31 @@ summary {
   content: "✓ ";
 }
 
+#filledFields li.review-group-heading {
+  flex-basis: 100%;
+  margin-top: 8px;
+  padding: 7px 0 2px;
+  border: 0;
+  background: transparent;
+  color: #526174;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#filledFields li.field-filled {
+  background: #e7f5ef;
+  color: #166446;
+}
+
+#filledFields li.field-review {
+  background: #fff4d9;
+  color: #694500;
+}
+
+#filledFields li.field-review::before {
+  content: "! ";
+}
+
 #status,
 #loginStatus {
   margin-top: 10px;
@@ -293,3 +318,6 @@ summary {
   color: #8292ac;
   font-size: 11px;
 }
+.career-picker {display:grid;gap:8px;margin:15px 0;min-width:0}
+.career-picker input, .career-picker select {box-sizing:border-box;width:100%;padding:10px;border-radius:12px;font:inherit;border:1px solid var(--border);color:var(--text);background:var(--input)}
+.career-picker p {overflow-wrap:anywhere;font-size:13px}

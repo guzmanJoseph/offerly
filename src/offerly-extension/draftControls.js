@@ -12,7 +12,8 @@
     if (element) element.textContent = message;
   }
 
-  window.offerlyAttachDefaultResume = async function (tabId) {
+  window.offerlyAttachDefaultResume = async function (tabId,documentId) {
+    if (!documentId) return "Open the application again.";
     if (attaching) return "Résumé attachment already running.";
 
     attaching = true;
@@ -29,6 +30,9 @@
         Authorization: `Bearer ${session.access_token}`,
       };
 
+      const choice=window.offerlyCareerChoice();
+      if(choice.resume==="none")return "No résumé attached.";
+      if(choice.owner!==session.user.id)return "Account changed. Reopen Offerly.";
       const query = new URLSearchParams({
         select: "default_resume_name",
         user_id: `eq.${session.user.id}`,
@@ -45,7 +49,7 @@
       }
 
       const rows = await preferenceResponse.json();
-      const stored = rows[0]?.default_resume_name;
+      const stored = choice.resume || rows[0]?.default_resume_name;
 
       if (!stored) {
         return "Choose a default résumé on Offerly to attach it automatically.";
@@ -60,7 +64,7 @@
         throw new Error("Invalid résumé filename.");
       }
 
-      status("Basic information filled. Attaching your résumé…");
+      status("Attaching your résumé…");
 
       const path = [session.user.id, stored]
         .map(encodeURIComponent)
@@ -81,7 +85,7 @@
         throw new Error("Your résumé must be between 1 byte and 5 MB.");
       }
 
-      const filename = stored.includes("__")
+      const filename = /^([0-9]{10,}|[a-f0-9-]{36})__/.test(stored)
         ? stored.split("__").slice(1).join("__")
         : stored;
 
@@ -90,19 +94,20 @@
       }
 
       await chrome.scripting.executeScript({
-        target: { tabId },
+        target: { tabId,documentIds:[documentId] },
         files: ["formEngine.js"],
         world: "ISOLATED",
       });
 
       const results = await chrome.scripting.executeScript({
-        target: { tabId },
+        target: { tabId,documentIds:[documentId] },
         world: "ISOLATED",
 
         func: async (bytes, name, mime) => {
           // Check again in case the user selected a file
           // while the résumé was downloading.
 
+          if (globalThis.offerlySubmission.signingIn(document)) return {ok:false,reason:"Finish signing in on this site"};
           if (!globalThis.offerlyEngine?.attachResume) {
             return {
               ok: false,

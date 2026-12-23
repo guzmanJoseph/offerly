@@ -758,9 +758,12 @@ async function attachResume(bytes, name, mimeType) {
   const failure = reason => ({ ok: false, reason });
 
   function locateResumeInput() {
-    const candidates = Array.from(
-      document.querySelectorAll('input[type="file"]')
-    )
+    const uploads = [...document.querySelectorAll('input[type="file"]')];
+    const workdayResumeStep = /(^|\.)(myworkdayjobs|myworkdaysite)\.com$/.test(location.hostname)
+      && uploads.length === 1
+      && [...document.querySelectorAll('h1,h2,[role="heading"],[data-automation-id="pageHeaderTitle"]')]
+        .some(h => h.getClientRects().length && /^autofill with r[eé]sum[eé]$/i.test(h.textContent.trim()));
+    const candidates = uploads
       .filter(input =>
         !input.disabled &&
         input.getAttribute("aria-disabled") !== "true"
@@ -794,7 +797,11 @@ async function attachResume(bytes, name, mimeType) {
           resumePattern.test(context) &&
           !otherDocumentPattern.test(context);
 
-        if (!directMatch && !nearbyMatch) return null;
+        const uploadStep = workdayResumeStep && !otherDocumentPattern.test(context)
+          && !input.closest('[inert],[aria-hidden="true"]:not(input)')
+          && (input.matches('[data-automation-id="file-upload-input-ref"]') ||
+              input.closest('[data-automation-id*="file-upload"]'));
+        if (!directMatch && !nearbyMatch && !uploadStep) return null;
 
         return {
           input,

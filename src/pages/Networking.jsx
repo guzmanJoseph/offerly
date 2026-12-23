@@ -1,3 +1,5 @@
+import {ConnectOverview,connectEnabled} from "../networking/Connect";
+import Discovery from "../networking/Discovery";
 import { useCallback, useEffect, useState } from "react";
 import { FiPlus, FiSearch, FiUsers } from "react-icons/fi";
 
@@ -26,6 +28,7 @@ function getToday() {
 }
 
 export default function Networking() {
+  const [seed,setSeed] = useState(null);
   const [contacts, setContacts] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -37,16 +40,17 @@ export default function Networking() {
 const [deleteError, setDeleteError] = useState("");
 
   const fetchContacts = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
 
     try {
+      const {data:{user}} = await supabase.auth.getUser();
+      if (!user) throw new Error("Session expired");
       const { data, error } = await supabase
         .from("contacts")
-        .select("*")
+        .select("*").eq("user_id",user.id)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
+      setLoadError("");
       setContacts(data || []);
     } catch (error) {
       console.error(error);
@@ -57,7 +61,7 @@ const [deleteError, setDeleteError] = useState("");
   }, []);
 
   useEffect(() => {
-    fetchContacts();
+    void Promise.resolve().then(fetchContacts);
   }, [fetchContacts]);
 
   async function handleSaveContact(contact) {
@@ -67,6 +71,10 @@ const [deleteError, setDeleteError] = useState("");
 
     if (!user) return;
 
+    if (!editingContact && contacts.some(c =>
+      (contact.email && c.email?.toLowerCase() === contact.email.toLowerCase()) ||
+      (contact.linkedin_url && c.linkedin_url === contact.linkedin_url)
+    ) && !window.confirm("This email or profile is already saved. Add another contact?")) return;
     if (editingContact) {
       const { error } = await supabase
         .from("contacts")
@@ -83,10 +91,10 @@ const [deleteError, setDeleteError] = useState("");
           notes: contact.notes,
           updated_at: new Date(),
         })
-        .eq("id", editingContact.id);
+        .eq("id", editingContact.id).eq("user_id",user.id).select("id").single();
 
       if (error) {
-        console.error(error.message);
+        window.alert("Contact could not be saved. Check your entries and try again.");
         return;
       }
     } else {
@@ -105,7 +113,7 @@ const [deleteError, setDeleteError] = useState("");
       });
 
       if (error) {
-        console.error(error.message);
+        window.alert("Contact could not be saved. Check your entries and try again.");
         return;
       }
     }
@@ -204,7 +212,8 @@ async function handleDeleteContact(contact) {
       contact.status === "Connected" || contact.status === "Referred"
   ).length;
 
-  function openNewContact() {
+  function openNewContact(company) {
+    setSeed(typeof company === "string" ? {company} : null);
     setEditingContact(null);
     setIsModalOpen(true);
   }
@@ -214,7 +223,7 @@ async function handleDeleteContact(contact) {
       <header className="networking-header">
         <div>
           <span className="networking-eyebrow">Career relationships</span>
-          <h1>Networking</h1>
+          <h1>Offerly Connect</h1>
           <p>Keep every professional connection and follow-up in one place.</p>
         </div>
 
@@ -227,6 +236,12 @@ async function handleDeleteContact(contact) {
           <span>Add contact</span>
         </button>
       </header>
+
+      {connectEnabled && <ConnectOverview/>}
+      <Discovery onRefresh={fetchContacts} contacts={contacts} onAdd={openNewContact} onEdit={contact => {
+        setEditingContact(contact);
+        setIsModalOpen(true);
+      }}/>
 
       <div className="networking-stats" aria-label="Networking summary">
         <article className="networking-stat-card">
@@ -347,7 +362,7 @@ async function handleDeleteContact(contact) {
 
       {isModalOpen && (
         <ContactModal
-          contact={editingContact}
+          contact={editingContact || seed}
           onClose={() => {
             setEditingContact(null);
             setIsModalOpen(false);

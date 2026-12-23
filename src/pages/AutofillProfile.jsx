@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import CareerProfiles from "../components/CareerProfiles";
+import {Link} from "react-router-dom";
+import {mergeResume} from "../lib/setup";
+import { useEffect, useRef, useState } from "react";
 import "../styles/autofill-profile.css";
 
 import {
   loadAutofillProfile,
-  saveAutofillProfile,
+  profileWriter,
 } from "../lib/autofillStorage";
 
 import {
@@ -38,8 +41,10 @@ const EMPTY = {
 const CONTACT_FIELDS = [
   ["First name", "firstName"],
   ["Last name", "lastName"],
+  ["Preferred name", "preferredName"],
   ["Email", "email", "email"],
   ["Phone", "phone", "tel"],
+  ["Phone country (defaults to address country)", "phoneCountry"],
 ];
 
 const ADDRESS_FIELDS = [
@@ -117,7 +122,8 @@ function normalizeProfile(value) {
   return result;
 }
 
-export default function AutofillProfile() {
+export default function AutofillProfile({user}) {
+  const writer = useRef(null);
   const [profile, setProfile] = useState(() => normalizeProfile(null));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -137,6 +143,7 @@ export default function AutofillProfile() {
 
         if (!active) return;
 
+        writer.current = profileWriter(user.id, record);
         setProfile(normalizeProfile(record?.profile_data));
         setLastSaved(record?.updated_at || null);
       } catch (err) {
@@ -155,7 +162,7 @@ export default function AutofillProfile() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user.id]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -245,7 +252,7 @@ export default function AutofillProfile() {
 
     if (
       !window.confirm(
-        "Importing may replace profile fields with information from this résumé. Continue?"
+        "Fill empty fields and add new entries from this résumé?"
       )
     ) {
       return;
@@ -297,7 +304,7 @@ export default function AutofillProfile() {
       }
 
       setProfile(previous =>
-        normalizeProfile({ ...previous, ...imported })
+        normalizeProfile(mergeResume(previous, imported))
       );
 
       setDirty(true);
@@ -319,8 +326,7 @@ export default function AutofillProfile() {
     setError("");
 
     try {
-      const result = await saveAutofillProfile(profile);
-
+      const result = await writer.current(profile);
       setLastSaved(result.updated_at);
       setDirty(false);
       setMessage("Your profile is saved.");
@@ -334,6 +340,7 @@ export default function AutofillProfile() {
   function handleProfileCleared(record) {
     if (!record?.profile_data) return;
 
+    writer.current = profileWriter(user.id, record);
     // The manager saves its own changes. Preserve local
     // edits to fields that the clearing operation did not change.
     setProfile(previous => {
@@ -427,11 +434,9 @@ export default function AutofillProfile() {
       <header className="op-header">
         <div>
           <span className="op-eyebrow">YOUR OFFERLY PROFILE</span>
-          <h1>Less setup. Less typing.</h1>
-          <p>
-            Import your résumé, check your details, and save.
-            Everything can be updated later.
-          </p>
+          <h1>Your professional profile</h1>
+          <p>Save any edits before opening guided setup.</p>
+          <Link className="op-eyebrow" to="/setup">{profile.setupDraft?"Resume setup":"Personalize Offerly"} →</Link>
         </div>
       </header>
 
@@ -616,6 +621,34 @@ export default function AutofillProfile() {
             </div>
           </details>
         </section>
+        <section className="op-card">
+          <div className="op-heading">
+            <span className="op-number">4</span>
+            <div><h2>What are you looking for?</h2>
+            <p>These details help you prepare applications. Confirm eligibility, sponsorship and salary yourself for each role.</p></div>
+          </div>
+          {renderFields([
+            ["Target job titles","preferredJobTitles"],
+            ["Industries","preferredIndustries"],
+            ["Preferred locations","preferredLocations"],
+            ["Work arrangement","workArrangement"],
+            ["Employment type","employmentType"],
+            ["Earliest start date","earliestStartDate"],
+            ["Career goals","careerMotivation","textarea"],
+            ["A project or achievement you’d like to highlight","projectExample","textarea"],
+          ],profile,update,"preferences")}
+          <details className="op-details">
+            <summary>Work eligibility and compensation · optional</summary>
+            <p className="op-note">Leave these blank if they vary by role. Do not enter legal documents or identification numbers.</p>
+            {renderFields([
+              ["Countries where you can work","workCountries"],
+              ["Sponsorship needs","sponsorshipNotes"],
+              ["Relocation preferences","relocationPreferences"],
+              ["Salary expectations and currency","salaryExpectation"]
+            ],profile,update,"eligibility")}
+          </details>
+        </section>
+        <CareerProfiles profiles={profile.careerProfiles} onChange={items=>update("careerProfiles",items)}/>
       </fieldset>
 
       <footer className="op-savebar">
@@ -634,12 +667,7 @@ export default function AutofillProfile() {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="op-button"
-          onClick={saveProfile}
-          disabled={locked}
-        >
+        <button type="button" className="op-button" onClick={saveProfile} disabled={locked}>
           {saving ? "Saving…" : "Save profile"}
         </button>
       </footer>

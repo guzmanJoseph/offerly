@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffectEvent, useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import CalendarView from "../calendar/CalendarView";
 import EventModal from "../calendar/EventModal";
+import Insights from "./Insights";
 import EditEventModal from "./EditEventModal";
 
 export default function CalendarPage() {
@@ -11,8 +12,9 @@ export default function CalendarPage() {
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
+  const reload = useEffectEvent(() => fetchAllEvents());
   useEffect(() => {
-    fetchAllEvents();
+    reload();
   }, []);
 
   function handleSelectEvent(event) {
@@ -410,6 +412,7 @@ export default function CalendarPage() {
         </button>
       </div>
 
+      {import.meta.env.VITE_OUTREACH==="true" && <Insights calendar/>}
       <CalendarView
         events={combinedEvents}
         onSelectEvent={handleSelectEvent} 
@@ -423,7 +426,7 @@ export default function CalendarPage() {
       )}
 
       {isEditModalOpen && selectedEvent && (
-        <EditEventModal
+        <EditEventModal key={selectedEvent.id}
           event={selectedEvent}
           onClose={() => {
             setIsEditModalOpen(false);

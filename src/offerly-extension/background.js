@@ -1,3 +1,13 @@
+importScripts("submission.js","link.js");
+chrome.storage.local.setAccessLevel({accessLevel:"TRUSTED_CONTEXTS"});
+chrome.runtime.onMessageExternal.addListener((message,sender)=>{
+  if(sender.origin!=="https://offerlyjob.com" || sender.frameId!==0 || message?.type!=="OFFERLY_WEB_LOGOUT") return;
+  chrome.storage.local.get("offerlySession").then(async({offerlySession})=>{
+    if(!offerlySession?.oauthClient)return;
+    await chrome.storage.local.remove("offerlySession");
+    await chrome.storage.session.clear();
+  });
+});
 /*
  * Offerly Background Service Worker
  *
@@ -259,25 +269,7 @@ function submissionKey(tabId) {
 // =========================================
 
 function isSupportedApplicationUrl(url) {
-  try {
-    const parsed = new URL(url);
-
-    if (parsed.protocol !== "https:") {
-      return false;
-    }
-
-    const hostname =
-      parsed.hostname.toLowerCase();
-
-    return (
-      hostname === "greenhouse.io" ||
-      hostname.endsWith(".greenhouse.io") ||
-      hostname === "ashbyhq.com" ||
-      hostname.endsWith(".ashbyhq.com")
-    );
-  } catch {
-    return false;
-  }
+  return Boolean(globalThis.offerlySubmission.identity(url));
 }
 
 
@@ -285,7 +277,18 @@ function isSupportedApplicationUrl(url) {
 // 5. AUTHENTICATED SUPABASE SESSION
 // =========================================
 
-async function getSubmissionSession() {
+chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(message?.type!=="OFFERLY_SESSION" || !isOfferlyInterface(sender))return false;
+  getSubmissionSession().then(({access_token,user,expires_at})=>reply({access_token,user,expires_at})).catch(()=>reply(null));
+  return true;
+});
+
+let refreshing;
+function getSubmissionSession(){
+  refreshing ??= readSession().finally(()=>{refreshing=null;});
+  return refreshing;
+}
+async function readSession() {
   let { offerlySession: session } =
     await chrome.storage.local.get(
       "offerlySession"
@@ -313,39 +316,24 @@ async function getSubmissionSession() {
     );
   }
 
-  const response = await fetch(
-    `${OFFERLY_BASE}/auth/v1/token?grant_type=refresh_token`,
-    {
-      method: "POST",
-      headers: {
-        apikey: OFFERLY_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        refresh_token:
-          session.refresh_token,
-      }),
-    }
-  );
-
-  const refreshed =
-    await response.json();
-
-  if (
-    !response.ok ||
-    !refreshed.access_token
-  ) {
-    throw new Error(
-      "Could not refresh Offerly session."
-    );
+  let refreshed;
+  if(session.oauthClient){
+    refreshed=await globalThis.offerlyLink.exchange(OFFERLY_BASE,OFFERLY_KEY,{
+      grant_type:"refresh_token",refresh_token:session.refresh_token
+    });
+  } else {
+    const response=await fetch(OFFERLY_BASE+"/auth/v1/token?grant_type=refresh_token",{
+      method:"POST",headers:{apikey:OFFERLY_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({refresh_token:session.refresh_token}),signal:AbortSignal.timeout(12000)
+    });
+    if(!response.ok) throw new Error("Session expired.");
+    refreshed=await response.json();
   }
-
-  session = refreshed;
-
-  await chrome.storage.local.set({
-    offerlySession: session,
-  });
-
+  const latest=await chrome.storage.local.get("offerlySession");
+  if(!refreshed.access_token || refreshed.user?.id!==session.user.id ||
+      latest.offerlySession?.refresh_token!==session.refresh_token) throw new Error("Account changed.");
+  session=refreshed;
+  await chrome.storage.local.set({offerlySession:session});
   return session;
 }
 
@@ -377,11 +365,8 @@ async function submissionRequest(
   );
 
   if (!response.ok) {
-    const details =
-      await response.text();
-
     throw new Error(
-      `Offerly update failed (${response.status}): ${details}`
+      `Offerly update failed (${response.status}).`
     );
   }
 
@@ -403,7 +388,7 @@ async function installSubmissionWatcher(
   try {
     await chrome.scripting.executeScript({
       target: { tabId },
-      files: ["submissionWatch.js"],
+      files: ["submission.js", "submissionWatch.js"],
     });
   } catch (error) {
     console.warn(
@@ -418,60 +403,17 @@ async function installSubmissionWatcher(
 // 8. VERIFY SUBMISSION CONFIRMATION
 // =========================================
 
-async function checkSubmissionPage(
-  tabId
-) {
-  const results =
-    await chrome.scripting.executeScript({
-      target: { tabId },
-
-      func: () => {
-        const patterns = [
-          /^thank you for applying[!.]?$/i,
-          /^application submitted[!.]?$/i,
-          /^your application (has been|was) submitted[!.]?$/i,
-          /^your application (has been|was) received[!.]?$/i,
-          /^we (have )?received your application[!.]?$/i,
-          /^thanks for applying[!.]?$/i,
-          /^thank you for your application[!.]?$/i,
-          /we have received your application/i,
-          /we've received your application/i,
-        ];
-
-        const nodes =
-          document.querySelectorAll(
-            "h1, h2, h3, [role='alert'], " +
-            "[role='status'], " +
-            "[class*='confirmation'], " +
-            "[class*='success']"
-          );
-
-        return [...nodes].some(
-          (node) => {
-            const text = String(
-              node.textContent || ""
-            )
-              .replace(/\s+/g, " ")
-              .trim();
-
-            return (
-              text.length > 0 &&
-              text.length <= 180 &&
-              patterns.some(
-                (pattern) =>
-                  pattern.test(text)
-              )
-            );
-          }
-        );
-      },
-    });
-
-  return (
-    results?.[0]?.result === true
-  );
+async function checkSubmissionPage(tabId, identity) {
+  const [frame] = await chrome.scripting.executeScript({
+    target: {tabId},
+    args: [identity],
+    func: expected => {
+      const helper = globalThis.offerlySubmission;
+      return expected && helper?.identity(location.href) === expected && helper.confirmation(document);
+    }
+  });
+  return frame?.result==="previous"?"previous":frame?.result==="submitted"||frame?.result===true;
 }
-
 
 // =========================================
 // 9. REGISTER A SAVED APPLICATION
@@ -479,7 +421,7 @@ async function checkSubmissionPage(
 
 async function registerSubmissionTab(
   tabId,
-  jobId
+  jobId, guided=false
 ) {
   const tab =
     await chrome.tabs.get(tabId);
@@ -490,15 +432,19 @@ async function registerSubmissionTab(
     return {
       ok: false,
       reason:
-        "Automatic submission tracking is supported on Greenhouse and Ashby.",
+        "Use manual tracking for this posting.",
     };
   }
 
   const session =
     await getSubmissionSession();
 
+  if (!guided && !await globalThis.offerlySubmission.enabled(submissionRequest,session.user.id)) {
+    return {ok:false,reason:"Automatic tracking is off or unavailable."};
+  }
+
   const query = new URLSearchParams({
-    select: "id,status",
+    select: "id,status,job_url",
     id: `eq.${jobId}`,
     user_id:
       `eq.${session.user.id}`,
@@ -516,7 +462,12 @@ async function registerSubmissionTab(
     );
   }
 
+  const identity = globalThis.offerlySubmission.identity(tab.url);
+  if (!identity || identity !== globalThis.offerlySubmission.identity(rows[0].job_url) ||
+      rows[0].status !== "Saved") return {ok:false};
   const record = {
+    identity,
+    guided,
     jobId,
     userId: session.user.id,
     applied:
@@ -594,7 +545,7 @@ async function markConfirmedSubmission(
 
     const confirmed =
       await checkSubmissionPage(
-        tabId
+        tabId, record.identity
       );
 
     if (!confirmed) {
@@ -617,8 +568,12 @@ async function markConfirmedSubmission(
       );
     }
 
+    if (!record.guided && !await globalThis.offerlySubmission.enabled(submissionRequest,session.user.id)) {
+      return {ok:false,reason:"Automatic tracking is off or unavailable."};
+    }
+
     const query = new URLSearchParams({
-      select: "id,status",
+      select: "id,status,job_url",
       id: `eq.${record.jobId}`,
       user_id:
         `eq.${session.user.id}`,
@@ -636,6 +591,7 @@ async function markConfirmedSubmission(
       );
     }
 
+    if (globalThis.offerlySubmission.identity(rows[0].job_url) !== record.identity) return {ok:false};
     if (
       rows[0].status !== "Applied"
     ) {
@@ -644,6 +600,7 @@ async function markConfirmedSubmission(
           id: `eq.${record.jobId}`,
           user_id:
             `eq.${session.user.id}`,
+          job_url: 'eq.' + rows[0].job_url,
           status: "eq.Saved",
         });
 
@@ -658,7 +615,7 @@ async function markConfirmedSubmission(
             },
             body: JSON.stringify({
               status: "Applied",
-              date_applied:
+              date_applied:confirmed==="previous"?undefined:
                 new Date()
                   .toISOString()
                   .slice(0, 10),
@@ -681,11 +638,6 @@ async function markConfirmedSubmission(
         applied: true,
       },
     });
-
-    console.info(
-      "Offerly automatically marked application Applied:",
-      record.jobId
-    );
 
     return { ok: true };
   } finally {
@@ -720,7 +672,7 @@ chrome.runtime.onMessage.addListener(
 
     registerSubmissionTab(
       message.tabId,
-      message.jobId
+      message.jobId, message.guided===true
     )
       .then(reply)
       .catch((error) => {
@@ -748,7 +700,8 @@ chrome.runtime.onMessage.addListener(
       return false;
     }
 
-    if (!sender.tab?.id) {
+    if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !sender.tab?.id ||
+        !globalThis.offerlySubmission.identity(sender.url)) {
       reply({ ok: false });
       return false;
     }
@@ -805,9 +758,7 @@ chrome.tabs.onUpdated.addListener(
       if (
         record &&
         !record.applied &&
-        isSupportedApplicationUrl(
-          tab.url
-        )
+        isSupportedApplicationUrl(tab.url)
       ) {
         await installSubmissionWatcher(
           tabId
@@ -831,7 +782,7 @@ chrome.tabs.onRemoved.addListener(
   async (tabId) => {
     try {
       await chrome.storage.session.remove(
-        submissionKey(tabId)
+        [submissionKey(tabId),"offerlyCareer_"+tabId,"offerlyPosting_"+tabId]
       );
     } catch (error) {
       console.warn(
@@ -842,6 +793,25 @@ chrome.tabs.onRemoved.addListener(
   }
 );
 
+// Only public posting text, bounded to the same top-level tab and requisition.
+chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(!["OFFERLY_POSTING","OFFERLY_READ_POSTING"].includes(message?.type))return false;
+  if(sender.id!==chrome.runtime.id||sender.frameId!==0||!Number.isInteger(sender.tab?.id))return false;
+  const id=globalThis.offerlySubmission.identity(sender.url);
+  if(!id||id!==globalThis.offerlySubmission.identity(sender.tab.url)||!new URL(sender.url).hostname.endsWith(".myworkdayjobs.com"))return false;
+  const key="offerlyPosting_"+sender.tab.id;
+  if(message.type==="OFFERLY_POSTING"){
+    if(/\/apply(?:\/|$)/.test(new URL(sender.url).pathname)||typeof message.description!=="string")return false;
+    chrome.storage.session.set({[key]:{id,posting:message.posting,metadata:message.metadata,text:message.description.slice(0,14000),time:Date.now()}}).then(()=>reply(true),()=>reply(false));
+  }else{
+    chrome.storage.session.get(key).then(rows=>{
+      const record=rows[key];
+      reply(record?.id===id&&Date.now()-record.time<3600000?record.text:"");
+    },()=>reply(""));
+  }
+  return true;
+});
+
 // Written-answer requests from Offerly's injected editor.
 chrome.runtime.onMessage.addListener(
   (message, sender, reply) => {
@@ -851,7 +821,8 @@ chrome.runtime.onMessage.addListener(
 
   function isHttps(value) {
   try {
-    return new URL(value).protocol === "https:";
+    const url=new URL(value);
+    return url.protocol==="https:" && url.hostname!=="mail.google.com";
   } catch {
     return false;
   }
@@ -869,6 +840,7 @@ const inheritedFrameIsHttps =
 if (
   sender.id !== chrome.runtime.id ||
   !Number.isInteger(sender.tab?.id) ||
+  !isHttps(sender.tab.url) ||
   (!frameIsHttps && !inheritedFrameIsHttps)
 ) {
   reply({
@@ -890,6 +862,10 @@ if (
 
       const session = await getSubmissionSession();
 
+      const key="offerlyCareer_"+sender.tab.id;
+      const choice=(await chrome.storage.session.get(key))[key];
+      const job=globalThis.offerlySubmission.identity(sender.tab.url)||sender.tab.url;
+      const careerId=choice?.owner===session.user.id && choice.identity===job ? choice.id : "";
       const response = await fetch(
         `${OFFERLY_BASE}/functions/v1/offerly-ai-agent`,
         {
@@ -902,6 +878,7 @@ if (
           },
           body: JSON.stringify({
             mode: payload.mode,
+            careerId,revision:payload.revision,maxCharacters:payload.maxCharacters,
             question: payload.question,
             jobDescription: payload.jobDescription,
             company: payload.company,

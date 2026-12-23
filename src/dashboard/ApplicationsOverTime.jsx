@@ -79,7 +79,7 @@ export default function ApplicationsOverTime({
 
       if (!dateValue) return null;
 
-      const parsedDate = new Date(dateValue);
+      const parsedDate = parseApplicationDate(dateValue);
 
       if (!parsedDate) {
         return null;
