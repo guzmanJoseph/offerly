@@ -1,4 +1,6 @@
+import PolicyLinks from "../components/PolicyLinks";
 import Referral from "../components/Referral";
+import Billing from "../components/Billing";
 import TestBilling from "../components/TestBilling";
 // src/pages/Settings.jsx
 
@@ -400,12 +402,15 @@ export default function Settings({ user: providedUser }) {
           </div>
 
           <nav className="settings-navigation">
+            <a href="#plans">Plans <span>Free + Pro</span></a>
             <a href="#profile">Profile</a>
             <a href="#data">Data & account</a>
           </nav>
         </aside>
 
         <main className="settings-content">
+          <Billing/>
+          <PolicyLinks/>
           <section
             id="profile"
             className="settings-card"

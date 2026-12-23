@@ -18,7 +18,7 @@ test("dashboard renders filtered cohort, preserves failed move and commits succe
           import {createRoot} from "react-dom/client";
           import {MemoryRouter} from "react-router-dom";
           import Dashboard from "../src/pages/Dashboard.jsx";
-          createRoot(document.body).render(<MemoryRouter><Dashboard/></MemoryRouter>);
+          createRoot(document.body).render(<MemoryRouter><Dashboard completed/></MemoryRouter>);
         `;
       }
     }],
@@ -50,6 +50,14 @@ test("dashboard renders filtered cohort, preserves failed move and commits succe
     }
     assert.fail(document.body.textContent.slice(0,400));
   };
+  function dragToInterview(){
+    const transfer=new Map();
+    for(const [target,type] of [[find("article"),"dragstart"],[find(".lanes section:nth-child(3)"),"drop"]]){
+      const event=new window.Event(type,{bubbles:true,cancelable:true});
+      event.dataTransfer={setData:(k,v)=>transfer.set(k,v),getData:k=>transfer.get(k)};
+      target.dispatchEvent(event);
+    }
+  }
   function change(selector,value){
     const select=find(selector);
     select.value=value;
@@ -60,11 +68,11 @@ test("dashboard renders filtered cohort, preserves failed move and commits succe
     window.eval(bundle.code);
     await wait(()=>find("h1 small")?.textContent==="2");
     assert.deepEqual(counts(),["1","0","0","1","0"]);
-    change("article select","Interview");
+    dragToInterview();
     await wait(()=>find("[role=alert]"));
     assert.deepEqual(counts(),["1","0","0","1","0"]);
     failed=false;
-    change("article select","Interview");
+    dragToInterview();
     await wait(()=>counts()[2]==="1");
     change("select[aria-label=Source]","CSV");
     await wait(()=>find("h1 small").textContent==="1");

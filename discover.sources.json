@@ -1,0 +1,14 @@
+[
+  {
+    "id": "jobicy-engineering",
+    "provider": "jobicy",
+    "domain": "jobicy.com",
+    "company": "Jobicy",
+    "hosts": ["jobicy.com"],
+    "permission": "https://jobicy.com/jobs-rss-feed",
+    "attribution": "Jobicy",
+    "verified": true,
+    "enabled": true,
+    "minutes": 360
+  }
+]

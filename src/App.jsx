@@ -1,3 +1,4 @@
+import Discover from "./discover/Discover";
 import ExtensionConsent from "./pages/ExtensionConsent";
 import { useEffect, useState } from "react";
 import {
@@ -20,6 +21,7 @@ import Networking from "./pages/Networking";
 import Settings from "./pages/Settings";
 import AutofillProfile from "./pages/AutofillProfile";
 import Inbox from "./pages/Inbox";
+import Policies from "./pages/Policies";
 import Privacy from "./pages/Privacy";
 import Home from "./pages/Home";
 import ResetPassword from "./pages/ResetPassword";
@@ -109,6 +111,8 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/terms" element={<Policies/>}/>
+      <Route path="/refunds" element={<Policies refunds/>}/>
       <Route path="/extension/consent" element={<ExtensionConsent key={session?.user?.id} user={session?.user}/>}/>
       <Route
         path="/"
@@ -159,6 +163,8 @@ export default function App() {
       />
 
       <Route path="/gmail-import" element={<Navigate to="/inbox" replace />} />
+      <Route
+        path="/discover" element={protectedPage(<Discover key={session?.user?.id} userId={session?.user?.id}/>)} />
       <Route
         path="/inbox"
         element={protectedPage(<Inbox completed={session?.user?.user_metadata?.forwardingGuideComplete===true} userId={session?.user?.id} />)}

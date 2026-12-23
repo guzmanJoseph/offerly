@@ -956,3 +956,38 @@
 @media(max-width:540px){
   .offerly-inbox .mail-copy button,.offerly-inbox .mail-start button { width:100%; }
 }
+
+/* Compact inbox */
+.offerly-inbox .forwarding { padding: clamp(18px, 3vw, 32px); }
+.offerly-inbox .mail-address { padding: 18px 20px; margin: 16px 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.offerly-inbox .mail-address h2 { font-size: 17px; margin: 0 0 6px; letter-spacing: -.025em; }
+.offerly-inbox .mail-address p { font-size: 13px; margin: 0 0 14px; }
+.offerly-inbox .mail-copy { display: flex; gap: 10px; align-items: center; }
+.offerly-inbox .mail-copy input { min-width: 0; flex: 1; font-size: 13px; padding: 10px 12px; }
+.offerly-inbox .mail-copy button { white-space: nowrap; font-size: 13px; padding: 10px 16px; }
+.offerly-inbox .forwarding > details { font-size: 13px; margin: 12px 0 22px; }
+.offerly-inbox .inbox-list-heading { display: flex; align-items: center; justify-content: space-between; margin: 24px 0 8px; }
+.offerly-inbox .inbox-list-heading h2 { font-size: 19px; margin: 0; }
+.offerly-inbox .inbox-list-heading span { font-size: 12px; color: var(--muted); }
+.offerly-inbox .forwarding .inbox-message { padding: 20px; margin: 12px 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.offerly-inbox .inbox-message-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.offerly-inbox .inbox-message time { font-size: 11px; color: var(--muted); }
+.offerly-inbox .inbox-message-badge { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 99px; color: #548eff; background: #548eff16; }
+.offerly-inbox .inbox-message-badge.updated { color: #15996b; background: #15996b16; }
+.offerly-inbox .inbox-message h3 { font-size: 17px; line-height: 1.35; margin: 12px 0 8px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.offerly-inbox .inbox-preview summary { display: block; cursor: pointer; }
+.offerly-inbox .inbox-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.6; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+.offerly-inbox .inbox-preview-toggle { display: inline-block; font-size: 12px; color: #548eff; margin: 8px 0; }
+.offerly-inbox .inbox-preview[open] .inbox-excerpt { display: none; }
+.offerly-inbox .inbox-preview[open] .inbox-preview-toggle { font-size: 0; }
+.offerly-inbox .inbox-preview[open] .inbox-preview-toggle::after { content: 'Close message'; font-size: 12px; }
+.offerly-inbox .inbox-preview p { font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow-y: auto; }
+.offerly-inbox .inbox-message .mail-match { font-size: 12px; margin: 10px 0; color: var(--muted); }
+.offerly-inbox .inbox-message > details > summary { font-size: 13px; }
+.offerly-inbox .inbox-message .inbox-remove { margin: 14px 0 0; padding: 0; border: 0; background: transparent; font-size: 12px; color: var(--muted); text-decoration: none; }
+.offerly-inbox .inbox-message .inbox-remove:hover { color: #e45b69; }
+@media(max-width: 520px) { .offerly-inbox .mail-copy { flex-wrap: wrap; } .offerly-inbox .mail-copy input { flex-basis: 100%; } }
+.offerly-inbox .inbox-filters { display:grid; grid-template-columns:minmax(200px,1fr) minmax(150px,220px); gap:10px; margin:12px 0 18px; }
+.offerly-inbox .inbox-filters input,.offerly-inbox .inbox-filters select { min-width:0; width:100%; box-sizing:border-box; padding:11px 13px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; }
+.offerly-inbox .inbox-empty-filter { padding:20px; border:1px dashed var(--line); border-radius:14px; color:var(--muted); text-align:center; }
+@media(max-width:560px) { .offerly-inbox .inbox-filters { grid-template-columns:1fr; } }

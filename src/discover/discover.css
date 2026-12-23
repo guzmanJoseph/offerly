@@ -1,0 +1,181 @@
+.discover {
+  max-width: 940px;
+  margin: auto;
+  font: 15px/1.5 system-ui;
+  color: var(--ink);
+  padding-bottom: 80px;
+}
+.discover h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.discover :is(p, small) {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.discover :is(article, details, .panel) {
+  margin: 14px 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: clamp(14px, 3vw, 32px);
+  border-radius: 22px;
+  box-shadow: 0 10px 34px #18295909;
+}
+.discover details {
+  padding: 14px;
+}
+.discover :is(summary, button) {
+  cursor: pointer;
+  font-weight: 600;
+}
+.discover .row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.discover :is(input, select, button, .link) {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  background: var(--surface);
+  border-radius: 13px;
+  max-width: 100%;
+  min-width: 0;
+}
+.discover :is(button:hover, .link:hover) {
+  border-color: var(--action);
+}
+.discover :is(.primary, [aria-pressed="true"]) {
+  background: #1261ce;
+  color: white;
+  border-color: transparent;
+}
+.discover .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+}
+.discover label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.discover label:has([type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+.discover article {
+  touch-action: pan-y;
+  overflow-wrap: anywhere;
+}
+.discover .actions {
+  position: sticky;
+  bottom: 8px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+  padding: 10px;
+  border-radius: 16px;
+  justify-content: center;
+}
+.discover .skeleton {
+  height: 260px;
+  background: var(--line);
+  border-radius: 22px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .discover button {
+    transition:
+      background 0.2s,
+      border-color 0.2s;
+  }
+  .discover .skeleton {
+    animation: pulseDiscover 1s infinite alternate;
+  }
+}
+@keyframes pulseDiscover {
+  to {
+    opacity: 0.4;
+  }
+}
+.discover h2 button {
+  font-weight: 700;
+  text-align: left;
+  border: 0;
+  padding: 0;
+}
+.discover .fresh {
+  color: light-dark(#087749, #66db9b);
+}
+.discover .recent {
+  color: var(--action);
+}
+.discover .week {
+  color: light-dark(#8c5500, #ffc66c);
+}
+
+/* Discover deck */
+.discover { max-width: 850px; padding-inline: 16px; }
+.discover-heading { margin: 32px 0 24px; }
+.discover .discover-kicker, .discover .card-eyebrow { color: #548eff; font-size: 11px; font-weight: 800; letter-spacing: .15em; }
+.discover-heading h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.05; letter-spacing: -.055em; margin: 12px 0; }
+.discover-heading h1 span { color: #4387ff; }
+.discover-heading p { font-size: 16px; margin: 0; }
+.discover > details { padding: 15px 20px; margin: 8px 0; border-radius: 16px; }
+.discover > .row { gap: 8px; }
+.discover .swipe-card { position: relative; margin: 28px auto 0; padding: clamp(24px, 5vw, 48px); border-radius: 30px; box-shadow: 0 24px 65px #162b5520, 0 4px 16px #162b5510; background: linear-gradient(145deg, color-mix(in srgb, var(--surface) 94%, #548eff), var(--surface) 60%); }
+.discover .swipe-card::before { content: ''; position: absolute; inset: 9px -7px -9px; z-index: -1; border-radius: 32px; background: color-mix(in srgb, var(--surface) 85%, #548eff); border: 1px solid var(--line); }
+.discover .card-eyebrow { display: flex; justify-content: space-between; margin-bottom: 26px; }
+.discover .card-eyebrow span { font-size: 20px; }
+.discover .company-avatar { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #357df0; color: white; font-size: 23px; font-weight: 700; }
+.discover .card-company > button { border: 0; background: transparent; padding: 0 5px; font-size: 17px; }
+.discover .card-company strong { margin-left: auto; color: #4285f4; font-size: 13px; }
+.discover .swipe-card h2 { font-size: clamp(26px, 4vw, 38px); letter-spacing: -.04em; line-height: 1.14; margin: 24px 0 12px; }
+.discover .swipe-card > p { line-height: 1.7; }
+.discover .swipe-card > a { color: #4e8df7; font-size: 13px; font-weight: 600; }
+.discover .swipe-card .actions { position: static; padding: 18px 0 0; background: transparent; gap: 12px; }
+.discover .swipe-card .actions button { border-radius: 999px; min-height: 52px; padding-inline: 24px; }
+.discover .swipe-card .actions button:nth-child(2) { color: #4489ff; border-color: #4489ff; }
+.discover .swipe-hint { text-align: center; font-size: 12px; margin: 28px 0 0; }
+@media (max-width: 600px) { .discover .swipe-card { padding: 24px; } .discover .swipe-card .actions button { flex: 1; padding-inline: 10px; } }
+
+.discover { max-width: 1200px; }
+.discover-heading { margin: 22px 0 26px; }
+.discover-heading h1 { font-size: clamp(30px, 3.5vw, 44px); margin: 8px 0; }
+.discover-heading p { font-size: 14px; }
+.discover-workspace { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; align-items: start; }
+.discover-sidebar { padding: 20px; border: 1px solid var(--line); border-radius: 24px; background: color-mix(in srgb, var(--surface) 85%, transparent); }
+.discover .sidebar-heading { font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+.discover .search-controls { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 0 0 18px; }
+.discover .search-controls > * { width: 100%; box-sizing: border-box; font-size: 13px; padding: 11px 12px; }
+.discover .discover-sidebar details { padding: 14px 0; margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: transparent; }
+.discover .discover-sidebar summary { font-size: 13px; }
+.discover .discover-sidebar .grid { grid-template-columns: 1fr; }
+.discover .discover-sidebar label, .discover .discover-sidebar button { font-size: 12px; }
+.discover-results { min-width: 0; }
+.discover .discover-tabs { margin: 0 0 16px; padding: 5px; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+.discover .discover-tabs button { flex: 1; font-size: 13px; border: 0; border-radius: 13px; padding: 10px 8px; white-space: nowrap; background: transparent; }
+.discover .discover-tabs button[aria-pressed="true"] { background: #347aeb; color: #fff; box-shadow: 0 3px 12px #347aeb30; }
+.discover-results > .row:not(.discover-tabs) { font-size: 12px; gap: 8px; }
+.discover-results > .row:not(.discover-tabs) button { padding: 6px 10px; border-radius: 10px; }
+.discover-results > [role="status"]:empty { display: none; }
+.discover .swipe-card { margin-top: 18px; }
+@media(min-width: 960px) { .discover-sidebar { position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow-y: auto; scrollbar-width: thin; } }
+@media(max-width: 760px) {
+  .discover-workspace { grid-template-columns: 1fr; gap: 18px; }
+  .discover-sidebar { padding: 16px; border-radius: 20px; }
+  .discover .search-controls { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .discover .sidebar-heading { margin-bottom: 12px; }
+  .discover .discover-sidebar details { padding: 10px 0; }
+  .discover .discover-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .discover .discover-tabs button { flex: 1 0 auto; }
+}
+
+.discover .touch-card-hint { display: none; }
+.discover kbd { display: inline-block; padding: 1px 6px; margin: 0 2px; border: 1px solid var(--line); border-radius: 5px; font: inherit; box-shadow: 0 2px 0 var(--line); }
+@media (pointer: coarse) {
+  .discover .desktop-card-hint { display: none; }
+  .discover .touch-card-hint { display: inline; }
+}

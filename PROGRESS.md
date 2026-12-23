@@ -171,3 +171,46 @@ Dashboard application search filters board cards by company, role, or location w
 Dashboard search and delete controls now use search and trash icons with accessible labels. npm test, lint and build passed. Visual browser verification remains outstanding.
 
 Removed dashboard card move dropdown. Drag and drop remains, and application status can still be changed in the edit dialog for keyboard and touch users. npm test, lint and build passed. Physical drag interaction not verified.
+
+### Discover local implementation
+Read the full Discover brief. Baseline 73 tests. Navigation build, card lint, synthetic feed gates, PGlite migration and matching checks, saved search fixture, alert deduplication, submission identity and entitlement checks run incrementally. Final 78 unit tests, 25 DOM tests, autofill matrix and 16 extension tests passed, plus build and lint. An intermittent auth simulation failed once then passed alone and in full. Dashboard simulation now exercises drag/drop. Isolated Chrome fixture covered touch dismissal, keyboard save, undo, details, list and narrow empty results. Temporary PGlite fixture exercised duplicate merge, provider failure, removal and private row invisibility. No production migration or external application. Remaining verification and setup in PROJECT_HANDOFF.md.
+
+### Discover load diagnosis
+Read-only production schema check confirmed missing discover_jobs, discover_state and applications.discover_id. Updated load feedback and retry recovery. All 78 tests, lint, build (chunk warning) and synthetic Chrome missing-table/retry scenario passed. Production migration pending approval.
+
+After approval, applied only 202612230001 to production. Verified migration history, six tables with RLS, active_jobs and owned policies, applications.discover_id and zero listings.
+
+### Jobicy engineering
+Approved production import verified 303 active credited jobs from 144 employer names. Added source links, expiry filtering, cursor and rejection tests. 80 tests passed, lint and build passed. Synthetic initial SQL import passed in PGlite. Refresh workflow pending default branch publication and worker database secret.
+
+### Discover sidebar layout
+Moved search, filters, match preferences and notifications into a compact desktop sidebar. Results retain segmented tabs and the swipe card. Small screens use a stacked layout with compact search controls.
+
+### Desktop Discover controls
+Changed actions to Pass and Save job, replaced swipe-focused heading, and show keyboard guidance for mouse devices with touch guidance on coarse pointers. Keyboard shortcuts ignore interactive controls.
+
+### Compact inbox
+Condensed forwarding address and message cards. Two-line previews expand to scrollable full text, verification messages start expanded. Status badges, timestamps and subdued removal actions. Matching behavior unchanged.
+
+### First-use walkthrough
+Home now demonstrates saving, application tracking and a simulated interview update using a fictional job, plus common setup questions. Dashboard quick guide opens for empty accounts and collapses for existing users. Lint/build and 80 tests passed. Browser walkthrough sequence and reset verified.
+
+Inbox search and stage filters added.
+
+### Stripe Checkout and lookup balances
+Added hosted checkout, portal, signed event reconciliation with separate sandbox data,
+100 one-time free reveal reservations, and shared extension/web balance display.
+Scoped inbox assertions to manual review controls because the stage filter is also a select.
+80 tests passed, lint and build passed with a bundle size warning. Deno checked billing.
+Synthetic PGlite checks passed for the 100/101 boundary, duplicate receipts, sandbox
+isolation and live Pro allowance. No deployment or Stripe transaction yet. See docs/launch.md.
+
+Deployed 202612230002 and 202612230003 plus billing and offerly-connect to linked Supabase. Stripe sandbox only. Hosted checks returned 401 unauthenticated, 400 invalid signature, 200 synthetic signed ping. Browser checkout and Stripe delivery pending.
+
+Deployed billing with Stripe 18 and Basil item periods after reproducing Managed Payments rejection. Synthetic sandbox session opened and expired. Deno check, 81 tests, build and lint passed. Signed-in payment pending.
+
+Versioned checkout idempotency keys and redeployed billing. Reproduced cached Stripe error. Signed-in synthetic sandbox test after legacy failure returned the same checkout URL twice. Cleaned up fixtures. Tests, lint, build and Deno check passed.
+
+Moved Plans first. Deployed free contact migration and offerly-connect. Free counts 10 distinct provider person keys across months, including outstanding reservations. Older completed attempts excluded. Pro unchanged. PGlite boundary and release checks passed. 81 tests passed, lint and build passed.
+
+Deployed 202612230005_pro_lookups. Pro has a separate per-user monthly allowance of 100 searches plus 100 reveal attempts. Free provider caps unchanged. PGlite checked 100 and rejected 101 for both operations with hosted limits. 81 tests, lint and build passed. FullEnrich public $55/1k benchmark gives $6.875 per fully used Pro allocation before fees, AI and overhead. Confirm embedded pricing before launch.

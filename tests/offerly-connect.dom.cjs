@@ -66,7 +66,7 @@ test("one FullEnrich action prepares an editable introduction and Gmail link",as
  });
  await new Promise(resolve=>setImmediate(resolve));
  const button=panel.querySelector("button");
- assert.match(button.textContent,/1.25 credits/);
+ assert.match(button.textContent,/1 lookup \+ 1 AI draft/);
  button.click();
  await new Promise(resolve=>setImmediate(resolve));
  assert.deepEqual(calls,["run","prepare"]);

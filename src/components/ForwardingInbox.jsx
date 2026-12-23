@@ -26,10 +26,16 @@ function Review({mail,jobs,busy,run}) {
       setAi({notice:error.context?.status===429?"AI limit reached. Choose a status manually.":"AI unavailable. You can still review manually."});
     }
   }
-  return <article>
-    <small>{new Date(mail.received_at).toLocaleString()}</small>
-    <h3>{mail.subject}</h3>
-    <p>{mail.preview}</p>
+  return <article className="inbox-message">
+    <div className="inbox-message-meta">
+      <span className={"inbox-message-badge"+(mail.auto_applied ? " updated" : "")}>{mail.auto_applied ? "Updated" : verification ? "Verification" : "Needs review"}</span>
+      <time dateTime={mail.received_at}>{new Date(mail.received_at).toLocaleString()}</time>
+    </div>
+    <h3>{mail.subject || "No subject"}</h3>
+    <details className="inbox-preview" open={verification || undefined}>
+      <summary><span className="inbox-excerpt">{mail.preview}</span><span className="inbox-preview-toggle">Read message</span></summary>
+      <p>{mail.preview}</p>
+    </details>
     {mail.auto_applied ? <strong>Updated automatically</strong> : !verification && <>
       <div className="mail-match">{match ? <>Suggested match · <strong>{match.company} — {match.role}</strong></> : "Choose an application to match this email"}</div>
       <details>
@@ -59,7 +65,7 @@ function Review({mail,jobs,busy,run}) {
         }))}>Save update and remove preview</button>
       </details>
     </>}
-    <button disabled={busy} onClick={()=>run(()=>supabase.from("inbox_messages").delete().eq("id",mail.id))}>Remove from Offerly</button>
+    <button className="inbox-remove" disabled={busy} onClick={()=>run(()=>supabase.from("inbox_messages").delete().eq("id",mail.id))}>Remove from Offerly</button>
   </article>;
 }
 
@@ -79,6 +85,8 @@ export default function ForwardingInbox({userId,completed}){
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const [failed,setFailed]=useState(false);
+  const [query,setQuery]=useState("");
+  const [stage,setStage]=useState("All messages");
   const version=useRef(0);
   const lastFullSync=useRef(0);
   useEffect(()=>()=>{version.current++;},[]);
@@ -118,12 +126,23 @@ export default function ForwardingInbox({userId,completed}){
     try{await navigator.clipboard.writeText(value);setNotice("Copied.");}
     catch{setNotice("Select the text and copy it manually.");}
   }
+  const visibleMail=(state?.mail || []).filter(mail=>{
+    const match=matchApplication(mail,state?.jobs || []);
+    const q=query.trim().toLocaleLowerCase();
+    const text=[mail.subject,mail.preview,match?.company,match?.role].filter(Boolean).join(" ").toLocaleLowerCase();
+    if(q && !text.includes(q)) return false;
+    if(stage==="Needs review") return !mail.auto_applied && !isConfirmation(mail);
+    if(stage==="Updated automatically") return !!mail.auto_applied;
+    if(stage==="Confirmation") return isConfirmation(mail);
+    if(statuses.includes(stage)) return mail.suggestion===stage || (mail.auto_applied && match && stage===match.status);
+    return true;
+  });
   return <section className="gmail-content-card forwarding">
     <InboxSetup userId={userId} completed={completed} onChange={()=>run()}/>
     {!state && !failed && <p role="status">Opening inbox…</p>}
     {address && <>
       <div className="mail-address">
-        <h2>Your private forwarding address</h2>
+        <h2>Forward to your inbox</h2>
         <p>Forward a recruiting email here to update your tracker.</p>
         <div className="mail-copy"><input readOnly aria-label="Forwarding address" value={address} onFocus={e=>e.target.select()}/>
           <button onClick={()=>copy(address)}>Copy address</button></div>
@@ -136,8 +155,17 @@ export default function ForwardingInbox({userId,completed}){
     </>}
     <div role="status">{failed?"Couldn’t refresh. Try again. ":""}{notice}</div>
     {failed && <button disabled={busy} onClick={()=>run()}>Try again</button>}
-    {!!state?.mail.length && <h2>Recent messages</h2>}
+    {!!state?.mail.length && <>
+      <div className="inbox-list-heading"><h2>Recent messages</h2><span>{visibleMail.length} of {state.mail.length}</span></div>
+      <div className="inbox-filters">
+        <input type="search" aria-label="Search inbox" placeholder="Search sender, subject, or application" value={query} onChange={e=>setQuery(e.target.value)}/>
+        <select aria-label="Filter inbox by stage" value={stage} onChange={e=>setStage(e.target.value)}>
+          {["All messages",...statuses,"Updated automatically","Needs review","Confirmation"].map(item=><option key={item}>{item}</option>)}
+        </select>
+      </div>
+    </>}
     {address && !state.mail.length && <p>Your first forwarded email will appear here automatically.</p>}
-    {state?.mail.map(mail=><Review key={mail.id} mail={mail} jobs={state.jobs} busy={busy||failed} run={run}/>)}
+    {visibleMail.map(mail=><Review key={mail.id} mail={mail} jobs={state.jobs} busy={busy||failed} run={run}/>)}
+    {state?.mail.length>0 && !visibleMail.length && <p className="inbox-empty-filter">No messages match. Try another search or stage.</p>}
   </section>;
 }

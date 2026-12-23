@@ -74,3 +74,33 @@
   .home footer{gap:14px}
 }
 @media(prefers-reduced-motion:reduce){.home a{transition:none!important;transform:none!important}}
+.home #how-it-works { scroll-margin-top: 24px; }
+.home .demo-list small { margin-top: 7px; line-height: 1.55; }
+.home .demo-list b { flex-shrink: 0; }
+.home .walkthrough-stage { display: inline-block; background: var(--wash); color: var(--accent); padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 650; }
+.home .walkthrough-action { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; margin: 25px 0 12px; padding: 14px; border: 0; border-radius: 14px; background: #006bda; color: white; font: 600 14px system-ui; cursor: pointer; }
+.home .walkthrough-action svg { margin: 0; color: white; }
+.home .walkthrough-note { line-height: 1.5; font-size: 11px; }
+.home .landing-questions { max-width: 910px; margin: 32px auto 0; }
+.home .landing-questions details { padding: 18px 4px; border-bottom: 1px solid var(--line); }
+.home .landing-questions summary { cursor: pointer; font-weight: 600; }
+.home .landing-questions p { margin: 12px 0 0; font-size: 15px; line-height: 1.7; }
+.home, .home * { box-sizing: border-box; }
+.home .demo-grid > *, .home .demo-list button > span { min-width: 0; }
+.home .demo-heading { flex-wrap: wrap; }
+@media(max-width:760px) { .home nav > div:not(.landing-brand) { display: none; } }
+.home #plans { scroll-margin-top: 30px; max-width: 980px; margin: 72px auto 36px; text-align: center; }
+.home #plans > h2 { margin: 12px 0; }
+.home #plans .plans-intro { max-width: 600px; margin: 0 auto 26px; font-size: 15px; }
+.home .plans-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; text-align:left; }
+.home .landing-plan { padding:clamp(20px,3vw,30px); border:1px solid var(--line); }
+.home .landing-plan h3 { margin:14px 0 8px; }
+.home .landing-plan-price { color:var(--ink)!important; font-size:29px!important; font-weight:700; margin:12px 0!important; }
+.home .landing-plan-price small { display:inline; font-size:13px; }
+.home .plan-eyebrow { color:var(--quiet); font-size:11px; font-weight:750; letter-spacing:.09em; }
+.home .landing-plan ul { min-height:108px; padding-left:19px; color:var(--quiet); line-height:1.9; }
+.home .landing-plan .landing-primary { margin-top:10px; background:#006bda; color:white; }
+.home .pro-plan { border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); }
+.home .plan-coming { display:inline-block; margin-top:12px; padding:10px 13px; border-radius:12px; background:var(--wash); color:var(--quiet); font-size:13px; font-weight:600; }
+.home #plans .plan-footnote { margin-top:16px; font-size:12px; }
+@media(max-width:760px) { .home .plans-grid { grid-template-columns:1fr; } .home .landing-plan ul { min-height:0; } }

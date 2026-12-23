@@ -1,3 +1,4 @@
+import PolicyLinks from "../components/PolicyLinks";
 import "../styles/privacy.css";
 import { Link } from "react-router-dom";
 
@@ -11,7 +12,7 @@ export default function Privacy() {
 
         <h1 className="privacy-title">Offerly Privacy Policy</h1>
 
-        <p className="privacy-updated">Last Updated • October 2026</p>
+        <p className="privacy-updated">Last Updated • December 23, 2026</p>
 
         <p>
           Offerly helps users organize their job search by saving job postings,
@@ -67,7 +68,7 @@ export default function Privacy() {
         <h2>Chrome Extension</h2>
 
         <p>
-          The extension reads the active job page and can save a posting
+          The extension has broad HTTPS site access to support job sites. Its content scripts can run on HTTPS pages except mail.google.com to detect supported application workflows. It uses browser storage and can use the Chrome debugger permission to interact with form controls. The extension reads the active job page and can save a posting
           from its structured data. If you request AI suggestions, Offerly
           receives the posting URL, title, heading and page text. On recognized
           Greenhouse, Ashby and Workday pages, the extension checks visible
@@ -91,6 +92,10 @@ export default function Privacy() {
           whether to send the result outside Offerly.
         </p>
 
+        <p>When external discovery is enabled, searches may run after a confirmed submission or at your request. We send employer names, domains and role criteria to FullEnrich or Apollo. To find a work email we may share the professional’s name, company and profile URL. Offerly stores matches, lookup usage and outreach history. Use Networking to manage discovery preferences.</p>
+        <h2>Billing and product usage</h2>
+        <p>Stripe hosts checkout and the billing portal. It collects payment details and processes subscriptions. Offerly stores customer references, billing event identifiers and subscription dates. We use account, application and lookup records to calculate aggregate signup, usage and subscription counts.</p>
+        <p>We use browser storage for sign-in and preferences. The tutorial video loads from YouTube’s privacy-enhanced player, which receives technical information such as your IP address. External job links open sites with their own privacy policies.</p>
         <h2>AI Processing</h2>
 
         <p>
@@ -181,6 +186,7 @@ export default function Privacy() {
           provide notice and request consent where required.
         </p>
 
+        <PolicyLinks/>
         <h2>Contact</h2>
 
         <div className="contact-card">

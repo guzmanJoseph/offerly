@@ -74,3 +74,17 @@
 .pipeline button.delete-job {display:inline-grid;place-items:center;width:40px;height:40px;padding:10px;border:1px solid transparent;border-radius:12px;color:#b42332;background:transparent}
 .pipeline button.delete-job:hover {background:#feecef;border-color:#f9cbd1}
 .pipeline .delete-job svg {width:18px;height:18px}
+.dashboard-plan-note { max-width:1200px; margin:14px auto 22px; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; gap:14px; border:1px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink); }
+.dashboard-plan-note div { display:grid; gap:3px; }
+.dashboard-plan-note span { color:var(--muted); font-size:10px; font-weight:750; letter-spacing:.1em; }
+.dashboard-plan-note strong { font-size:14px; }
+.dashboard-plan-note small { color:var(--muted); font-size:12px; }
+.dashboard-plan-note a { color:#4385ed; font-size:13px; font-weight:650; text-decoration:none; white-space:nowrap; }
+@media(max-width:600px) { .dashboard-plan-note { align-items:flex-start; flex-direction:column; } }
+.dashboard-plan-note { width:fit-content; max-width:calc(100% - 32px); margin:16px auto 24px; padding:9px 13px; display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--muted); text-decoration:none; font-size:11px; }
+.dashboard-plan-note > span:first-child { color:#4285f4; font-weight:750; letter-spacing:.07em; }
+.dashboard-plan-note .dashboard-plan-link { color:var(--ink); font-weight:650; }
+.dashboard-plan-note:hover { border-color:#4285f4; }
+.dashboard-plan-note { width:auto; max-width:none; margin:0 0 0 auto; padding:7px 10px; gap:7px; font-size:10px; }
+.dashboard-plan-note .dashboard-plan-link { color:#4385ed; }
+@media(max-width:900px) { .dashboard-plan-note { order:10; margin:2px 0 0; } }

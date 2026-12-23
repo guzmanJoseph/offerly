@@ -144,19 +144,23 @@ return async (req:Request)=>{
       }
       const match=await directory.resume(job,p,lookup,action==="resume"?1:3).catch(()=>{throw new Issue("Lookup interrupted. Check the result again.");});
       if(match===undefined)throw new Issue("Lookup pending. Check the result without spending another credit.");
-      await settle(meter,1);
-      const person=match&&allowed(match)?{...match,verifiedAt:new Date().toISOString()}:{...p,canReveal:false,verification:"No confirmed work address"};
-      return patch(p.key,{person,lookup_id:null,lookup_meter:null});
+      const found=match?.email&&allowed(match);
+      const person=found?{...match,verifiedAt:new Date().toISOString()}:{...p,canReveal:false,verification:"No confirmed work address"};
+      const saved=await patch(p.key,{person,lookup_id:null,lookup_meter:null});
+      await settle(meter,1,found?"delivered":"miss");
+      return saved;
     }
     const id=await reserve("reveal",p.key);
     try{
       const result=await vendor.reveal(job,p);
-      await settle(id,result.actual);
-      if(!result.person||!allowed(result.person)){
+      if(!result.person?.email||!allowed(result.person)){
+        await settle(id,result.actual,"miss");
         await patch(p.key,{person:{...p,canReveal:false,verification:"No confirmed match"}});
         throw new Issue("No matching professional contact returned.");
       }
-      return await patch(p.key,{person:{...result.person,domain:job.domain}});
+      const saved=await patch(p.key,{person:{...result.person,domain:job.domain}});
+      await settle(id,result.actual,"delivered");
+      return saved;
     }catch(e){
       if(e instanceof Issue)throw e;
       await settle(id,null,blocked(e)?"blocked":"unknown");
@@ -315,7 +319,8 @@ return async (req:Request)=>{
     row.previous=related.some(o=>o.application_id!==application_id&&o.contacted_at);
     row.history=events.filter(e=>e.person_key===row.person_key);
   }
-  return reply({matches,search:[job.company,job.focus,"recruiter"].join(" "),state:task?.state,notice:currentNotice(notices.join(" ")||task?.notice,matches),focus:job.focus,level:job.level,external,source,readyForLookup:external&&searchable,ai,prefs});
+  const {data:balance}=await db.rpc("connect_balance",{owner_id:user_id});
+  return reply({balance,matches,search:[job.company,job.focus,"recruiter"].join(" "),state:task?.state,notice:currentNotice(notices.join(" ")||task?.notice,matches),focus:job.focus,level:job.level,external,source,readyForLookup:external&&searchable,ai,prefs});
  }catch(e){return worker?reply({error:"Processing unavailable"},503):reply({error:e instanceof Issue?e.message:"Connect unavailable. Please retry."},400);}
 };
 }

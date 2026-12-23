@@ -43,8 +43,11 @@ test("homepage example, recruiter deep link, editable outreach and confirmed rem
    w.eval([result].flat()[0].output.find(o=>o.type==="chunk").code);
    await wait(()=>byText("Create draft"));
    assert.equal(doc.querySelector(".landing-primary").getAttribute("href"),"/auth?mode=signup");
-   byText("Summit").click();
-   await wait(()=>doc.querySelector(".demo-detail").textContent.includes("technical interview"));
+   for(const label of ["Save this example job","Mark example as applied","Simulate an interview email"]){
+     await wait(()=>byText(label));
+     byText(label).click();
+   }
+   await wait(()=>doc.body.textContent.includes("Your tracker now shows Interview"));
    byText("Create draft").click();
    await wait(()=>byText("Schedule follow-up"));
    assert.match(doc.querySelector('[aria-label="Editable introduction"]').value,/recently applied for the Product Manager/);

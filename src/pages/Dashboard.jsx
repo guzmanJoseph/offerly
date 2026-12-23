@@ -1,3 +1,4 @@
+import GettingStarted from "../components/GettingStarted";
 import {FiSearch, FiTrash2} from "react-icons/fi";
 import InboxSetup from "../components/InboxSetup";
 import {useVisiblePoll} from "../lib/useVisiblePoll";
@@ -372,6 +373,8 @@ export default function Dashboard({userId,completed}) {
   const selected = graph.nodes.find(n=>n.stage===selection?.stage && n.step===selection.step);
   const sources = new Set(cohort(applications).rows.map(sourceOf));
   return (<div>
+    <>
+    {!loading && !error && <GettingStarted onAdd={()=>addApplication()} hasJobs={applications.length > 0}/>}
     <InboxSetup userId={userId} completed={completed}/>
     <div className="pipeline">
       <header>
@@ -384,6 +387,7 @@ export default function Dashboard({userId,completed}) {
         </select>}
         <button onClick={()=>setImportOpen(true)}>Import CSV</button>
         <button className="primary" onClick={()=>addApplication()}>+ Add application</button>
+        {!loading && !error && <Link className="dashboard-plan-note" to="/settings#plans"><span>10 free recruiter contacts included</span><span className="dashboard-plan-link">Plans →</span></Link>}
       </header>
       {inboxCount>0 && <div className="inbox-alert" role="status">
         <strong>{inboxCount} forwarded {inboxCount===1?"email":"emails"} in Inbox</strong>
@@ -463,6 +467,7 @@ export default function Dashboard({userId,completed}) {
           onImported={fetchApplications}
         />
       )}
+    </>
     </div>
   );
 }

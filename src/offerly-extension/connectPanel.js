@@ -48,6 +48,12 @@ export function mountConnect(root,call,followUpDate=()=>"",changed=()=>{},automa
  }
  function render(data,active){
    content.replaceChildren();
+   const balance=data.balance;
+   if(balance){
+     content.append(el("strong",balance.unlimited?"Unlimited lookups":
+       balance.remaining+(balance.pro?" Pro lookups left this month":" free lookups left")));
+     content.append(el("small","Free credits count confirmed email addresses. Pending requests hold a credit."));
+   }
    clearTimeout(timer);
    if(["pending","working"].includes(data.state)){
      content.append(el("p","Finding recruiters and preparing drafts…"));
@@ -60,7 +66,7 @@ export function mountConnect(root,call,followUpDate=()=>"",changed=()=>{},automa
      content.append(el("p",reserved?"You can search LinkedIn while the lookup is unavailable.":
        data.state==="skipped"?"Find a recruiter for this application.":"No recruiter match found yet."),
        data.source==="FullEnrich"&&data.readyForLookup
-         ?action(reserved?"Try search again":data.ai?"Find recruiter & draft · ~1.25 credits + 1 AI draft":"Find recruiter · ~1.25 credits",()=>request("prepare"))
+         ?action(reserved?"Try search again":data.ai?"Find recruiter & draft · 1 lookup + 1 AI draft":"Find recruiter · 1 lookup",()=>request("prepare"))
          :action("Find recruiters",()=>request("discover")));
      if(data.search)content.append(link("Search LinkedIn ↗","https://www.linkedin.com/search/results/people/?keywords="+encodeURIComponent(data.search)));
      return;
@@ -86,7 +92,7 @@ export function mountConnect(root,call,followUpDate=()=>"",changed=()=>{},automa
      if(/^https:\/\/(www\.)?linkedin\.com\/in\/[\w%-]+\/?$/i.test(p.linkedin))card.append(link("LinkedIn profile ↗",p.linkedin));
      const buttons=el("div");buttons.className="oc-tools";
      card.append(el("p",[p.email,p.verification].filter(Boolean).join(" · ")),buttons);
-     if(data.external&&p.canReveal)buttons.append(action(row.pendingLookup?"Check lookup result":p.source==="FullEnrich"?(data.ai&&!row.drafts.Introduction?"Reveal & draft · ~1 credit + 1 AI draft":"Reveal work email · ~1 credit"):"Reveal work email",()=>{
+     if(data.external&&p.canReveal)buttons.append(action(row.pendingLookup?"Check lookup result":p.source==="FullEnrich"?(data.ai&&!row.drafts.Introduction?"Reveal & draft · 1 lookup + 1 AI draft":"Reveal work email · 1 lookup"):"Reveal work email",()=>{
        if(row.pendingLookup)return request("resume",{person});
        if(p.source==="FullEnrich")return request("reveal",{person,introduction:data.ai&&!edits.get(person)?.Introduction});
        if(window.confirm("Use up to one Apollo credit for this person?"))return request("reveal",{person});

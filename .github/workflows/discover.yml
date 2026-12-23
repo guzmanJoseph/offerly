@@ -1,0 +1,21 @@
+name: Refresh Discover
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency: discover-refresh
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci --ignore-scripts
+      - run: node scripts/discover-sync.mjs
+        env:
+          DISCOVER_DATABASE_URL: ${{ secrets.DISCOVER_DATABASE_URL }}

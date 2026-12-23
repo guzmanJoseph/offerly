@@ -74,6 +74,7 @@ function setup(failure=0,fullFactory=undefined){
    };
   },
   rpc(name,args){
+   if(name==="connect_balance")return {data:{remaining:10-rows.connect_meter.filter(r=>r.kind==="reveal"&&["reserved","delivered"].includes(r.state)&&r.user_id===args.owner_id).length}};
    if(name==="connect_claim")return {data:rows.connect_jobs.filter(j=>j.state==="pending")};
    if(["connect_save","connect_log"].includes(name)){
      calls.push(name);
@@ -110,6 +111,7 @@ test("worker, replay, exhausted reveal, concurrency, confirmation and owner isol
  assert.equal((await invoke("run",env.CONNECT_WORKER_SECRET)).processed,true);
  assert.equal((await invoke("run",env.CONNECT_WORKER_SECRET)).idle,true);
  const data=await invoke("run");
+ assert.equal(data.balance.remaining,9);
  assert.equal(data.matches[0].person.email,enriched.email);
  assert.equal(data.matches[0].drafts.LinkedIn,"Hello");
  assert.equal(rows.connect_meter[1].actual,1);
@@ -135,6 +137,7 @@ test("unlicensed workflow uses user-owned contacts only and honors suppression",
 test("a provider credit error holds the reservation and a replay makes no new paid call",async()=>{
  const {invoke,rows,calls}=setup(402);
  const data=await invoke("run");
+ assert.equal(data.balance.remaining,10);
  assert.match(data.notice,/Enrichment unavailable/);
  assert.equal(rows.connect_meter.find(r=>r.kind==="reveal").state,"blocked");
  assert.equal(data.matches[0].person.email,undefined);

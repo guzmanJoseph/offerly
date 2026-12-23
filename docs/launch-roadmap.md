@@ -72,3 +72,6 @@ At 3,000 uncached input and 500 output tokens per call, the [GPT-4.1 mini refere
 - [x] Synthetic provider and DOM regression tests. Local-only unpacked build helper.
 - [ ] Run disposable SQL smoke test, Deno checks, real two-account RLS and concurrent quota tests, unpacked Chrome QA and scheduler dry run.
 - [ ] Confirm commercial display, caching, retention and export terms, provider payloads and actual credit costs. Keep external lookups disabled until authorized.
+
+## Discover
+Local route, shared catalog, private preferences, alerts and tracking added. Release gated on approved sources, staging QA, quota review and authorization. See PROJECT_HANDOFF.md.

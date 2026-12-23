@@ -8,6 +8,7 @@
   window.offerlyCareerChoice=()=>({id:select.value,resume:resume.value,owner});
   window.offerlyClearCareer=()=>{
     document.getElementById("phoneOverride").value="";
+    document.getElementById("discoverAlerts")?.remove();
     generation++;owner=null;select.onchange=null;resume.onchange=null;
     select.replaceChildren(new Option("Shared profile",""));
     resume.replaceChildren(new Option("Do not attach","none"));
@@ -44,6 +45,32 @@
         if(profiles.some(p=>p.id===saved.id)) select.value=saved.id;
         resume.value=names.has(saved.resume)?saved.resume:"none";
       }
+      // Optional Discover data must never block the original profile controls.
+      async function discover(){
+        const rows=await authenticatedRequest("discover_state?kind=eq.settings&select=key,value&user_id=eq."+session.user.id);
+        if(version!==generation||owner!==session.user.id)return;
+        const preference=rows.find(x=>x.key==="profile")?.value?.profile;
+        if(!select.value&&profiles.some(p=>p.id===preference)&&saved?.identity!==identity){
+          select.value=preference;
+          explain();
+        }
+        const alerts=rows.find(x=>x.key==="alerts")?.value;
+        if(!alerts?.enabled||!alerts.extension)return;
+        const notices=await authenticatedRequest("discover_state?kind=eq.alert&select=value&order=changed.desc&limit=3&user_id=eq."+session.user.id);
+        if(!notices.length||version!==generation||owner!==session.user.id)return;
+        const group=document.createElement("details");
+        group.id="discoverAlerts";
+        const summary=document.createElement("summary");
+        summary.textContent="Recent Discover alerts";
+        group.append(summary);
+        for(const row of notices){
+          const line=document.createElement("p");
+          line.textContent=row.value;
+          group.append(line);
+        }
+        note.after(group);
+      }
+      void discover().catch(()=>{});
       function remember(){
         if(version===generation)void chrome.storage.session.set({[key]:{...window.offerlyCareerChoice(),identity}});
       }

@@ -9,3 +9,5 @@
 8. Calendar, reminders, analytics and private recaps.
 9. Public synthetic demonstration and onboarding.
 10. Isolated QA, accessibility and release review. No deployment authorized.
+
+11. Discover local implementation and synthetic checks. See PROJECT_HANDOFF.md for onboarding a licensed feed, staged migration and capacity limits. Next validate multi-account tracking, scale and alert delivery before release.

@@ -1,3 +1,4 @@
+import PolicyLinks from "../components/PolicyLinks";
 import {useState} from "react";
 import {useNavigate, useSearchParams} from "react-router-dom";
 import {FcGoogle} from "react-icons/fc";
@@ -98,6 +99,10 @@ export default function Auth(){
         </>}
       </fieldset>
     </form>
+    {!forgot && <div style={{textAlign:"center",fontSize:13,lineHeight:1.7}}>
+      {signup && <p>By creating an account, you agree to the Terms and acknowledge the Privacy Policy.</p>}
+      <PolicyLinks/>
+    </div>}
     <p className="auth-switch">
       {forgot?"":signup?"Already have an account? ":"New to Offerly? "}
       <button disabled={loading} onClick={()=>switchMode(signup||forgot?"login":"signup")}>

@@ -376,3 +376,33 @@
     }
 
 }
+.plan-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.plan-option { padding:22px; border:1px solid var(--line); border-radius:16px; min-width:0; }
+.plan-option h3 { margin:12px 0 8px; }
+.plan-option p { color:var(--muted); line-height:1.55; }
+.plan-label { color:var(--muted); font-size:11px; font-weight:750; letter-spacing:.1em; }
+.plan-price { font-size:26px; font-weight:750; color:var(--ink)!important; }
+.plan-price span { font-size:13px; color:var(--muted); font-weight:450; }
+.plan-option ul { padding-left:19px; color:var(--muted); line-height:1.9; }
+.plan-current { display:inline-block; margin-top:8px; color:#16845b; font-size:13px; font-weight:650; }
+.plan-pro { border-color:color-mix(in srgb,#2878e8 45%,var(--line)); background:color-mix(in srgb,#2878e8 5%,var(--surface)); }
+.plan-pro button { padding:10px 14px; border:0; border-radius:10px; background:var(--line); color:var(--muted); font:inherit; font-size:13px; }
+.plan-note { color:var(--muted); font-size:12px; }
+@media(max-width:680px) { .plan-comparison { grid-template-columns:1fr; } }
+.settings-navigation a[href="#plans"] { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 13px; border-radius:10px; background:color-mix(in srgb,#2878e8 9%,var(--surface)); color:var(--ink); font-weight:650; }
+.settings-navigation a[href="#plans"] span { color:#3479dd; font-size:11px; font-weight:700; }
+#plans { scroll-margin-top:24px; }
+.plan-heading,.billing-actions {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.plan-heading {justify-content:space-between;margin-bottom:16px}
+.plan-heading h2,.plan-card h3,.plan-card p {margin:0}
+.plan-heading span {font-size:13px;font-weight:600;background:color-mix(in srgb,#308aff 12%,var(--surface));padding:7px 12px;border-radius:20px}
+.plan-card h3 {font-size:16px}
+.plan-card .plan-price {margin-top:4px;font-size:30px;letter-spacing:-.04em}
+.plan-price span {letter-spacing:normal}
+.plan-option ul {padding:0;list-style:none;display:grid;gap:8px;margin:12px 0 18px;font-size:14px;line-height:1.45}
+.plan-option li {display:flex;gap:9px}
+.plan-option li::before {content:"✓";color:#408ff5;font-weight:700}
+.plan-option .plan-note {margin-top:10px;font-size:13px}
+.billing-actions button {min-height:40px;cursor:pointer;color:var(--ink);font-weight:600}
+.billing-actions .plan-upgrade {background:#0964d9;color:white}
+.billing-actions button:disabled {opacity:.65;cursor:wait}

@@ -1,14 +1,22 @@
 type Subscription = {
   status:string;
-  current_period_end:number;
-  items:{data:{price:{id:string}}[]};
+  current_period_end?:number;
+  items:{data:{price:{id:string};current_period_end?:number}[]};
 };
 
 // Always use a fresh customer snapshot, independent of event arrival order.
 export function expiry(subscriptions:Subscription[],price:string) {
-  const paid=subscriptions.filter(s=>s.status==="active" &&
-    s.items.data.some(item=>item.price.id===price) && Number.isSafeInteger(s.current_period_end));
-  return new Date(1000*Math.max(0,...paid.map(s=>s.current_period_end))).toISOString();
+  // Basil moved billing periods onto individual subscription items.
+  let end = 0;
+  for (const subscription of subscriptions) {
+    if (subscription.status !== "active") continue;
+    for (const item of subscription.items.data) {
+      if (item.price.id !== price) continue;
+      const until = item.current_period_end ?? subscription.current_period_end;
+      if (until !== undefined && Number.isSafeInteger(until)) end = Math.max(end, until);
+    }
+  }
+  return new Date(1000 * end).toISOString();
 }
 
 export async function reconcile(readRevision:()=>Promise<number>,readExpiry:()=>Promise<string>,

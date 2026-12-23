@@ -65,3 +65,29 @@ git diff --check
 A local history pattern scan across available refs found no matching common private-key, OpenAI, AWS access ID, GitHub token or service-role JWT signatures. No tracked .env or private-key filenames were found. Removed a browser helper referencing VITE_OPENAI_API_KEY. Inspect historical deployment configuration and built assets privately. If that variable was ever populated, revoke the key, replace it only in server secrets, rebuild and audit prior usage. Run a comprehensive redacted scanner on the full authorized remote mirror before release.
 
 Confirm commercial hosting before monetization. [Vercel terms, section 4](https://vercel.com/legal/terms) restrict Hobby to personal or noncommercial use. Account tier, model costs, licensing, Google verification and Chrome Web Store disclosures remain unverified. Review the updated Privacy page against actual deployed behavior and explain page access, draft context, résumé attachment, local contact matching, confirmation detection and all permissions in the store disclosure.
+
+### Hosted Stripe Checkout
+
+Use the new billing function for hosted checkout. Leave VITE_TEST_BILLING disabled.
+Apply 202612230002_lookup_balance.sql and 202612230003_checkout.sql after the existing migrations.
+Deploy offerly-connect with its existing auth settings and deploy billing with
+`supabase functions deploy billing --no-verify-jwt`. The handler checks the Stripe
+signature on webhook requests and the user's Supabase token for browser actions.
+
+Use a private server env file outside the repository. Set BILLING_MODE=sandbox,
+BILLING_ORIGIN=http://localhost:5173, STRIPE_SECRET_KEY (sk_test_), STRIPE_PRICE_ID
+(recurring monthly USD price), and STRIPE_WEBHOOK_SECRET (whsec_ for this destination).
+Configure the Stripe customer portal and a webhook at
+https://cezdzqaayzlalspukapl.supabase.co/functions/v1/billing for checkout.session.completed,
+invoice.paid, invoice.payment_failed, customer.subscription.created,
+customer.subscription.updated and customer.subscription.deleted.
+Upload with `supabase secrets set --env-file ~/.config/offerly/stripe.env` after checking the target.
+Use Settings → Plans to test checkout and cancellation. Check sandbox_until in
+offerly_sandbox_customers. Sandbox transactions never grant live access.
+For launch, switch all three credentials together with BILLING_MODE=live and
+the exact HTTPS app origin. Confirm pricing and provider budgets first.
+
+After 202612230004_free_contacts.sql, free accounts get 10 distinct recruiter contacts total. Pending reveals hold a credit until resolved. Pro uses
+100 separate attempts each UTC calendar month. Unused free attempts remain after
+downgrade. Cached results and polling cost no additional attempts. Provider
+spend and search limits still apply independently. Rebuild and reload the extension.

@@ -3,10 +3,11 @@ import { NavLink } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import "../styles/layout.css";
 import WorkspaceTools from "../components/WorkspaceTools";
-import { FiBarChart, FiHome, FiBriefcase, FiMail, FiCalendar, FiUsers, FiUser, FiSettings } from "react-icons/fi";
+import { FiCompass, FiBarChart, FiHome, FiBriefcase, FiMail, FiCalendar, FiUsers, FiUser, FiSettings } from "react-icons/fi";
 
 const navigationItems = [
   { icon: FiHome, to: "/dashboard", label: "Dashboard" },
+  {icon:FiCompass,to:"/discover",label:"Discover"},
   { icon: FiBriefcase, to: "/applications", label: "Applications" },
   { icon: FiMail, to: "/inbox", label: "Inbox" },
   { icon: FiCalendar, to: "/calendar", label: "Calendar" },
