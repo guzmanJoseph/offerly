@@ -1,7 +1,7 @@
 import PolicyLinks from "../components/PolicyLinks";
-import {useState} from "react";
+import {useRef, useState} from "react";
 import {Link} from "react-router-dom";
-import {FiArrowRight,FiArrowUpRight,FiCheck,FiChrome,FiCalendar,FiUsers,FiLayers,FiPlayCircle} from "react-icons/fi";
+import {FiArrowRight,FiArrowUpRight,FiCheck,FiChrome,FiCalendar,FiUsers,FiLayers,FiPlay,FiX,FiMousePointer} from "react-icons/fi";
 import "../styles/home.css";
 
 const store="https://chromewebstore.google.com/detail/fphkldkkmkhefaknadkfekeappojnoji";
@@ -38,21 +38,57 @@ function Preview(){
   </section>;
 }
 
+function ProductTour() {
+  const dialog = useRef(null);
+  const player = useRef(null);
+  const [failed, setFailed] = useState(false);
+
+  function watch() {
+    dialog.current.showModal();
+    player.current.play().catch(error => {
+      if (error.name === "NotSupportedError") setFailed(true);
+    });
+  }
+
+  return <div className="tour-preview">
+    <button className="tour-cover" type="button" onClick={watch} aria-haspopup="dialog"
+      aria-label="Watch the Offerly video, 1 minute 6 seconds">
+      <img src="/tour/cover.webp" width="648" height="1152" alt=""/>
+      <span><FiPlay fill="currentColor" aria-hidden="true"/> Watch video <time dateTime="PT1M6S">1:06</time></span>
+    </button>
+    <dialog className="tour-player" ref={dialog} aria-label="Offerly product tour"
+      onClick={event => {
+        if (event.target === dialog.current) dialog.current.close();
+      }}
+      onClose={() => player.current.pause()}>
+      <button type="button" aria-label="Close video" onClick={() => dialog.current.close()}><FiX/></button>
+      <video ref={player} controls playsInline preload="none" aria-label="How Offerly works"
+        poster="/tour/cover.webp" src="/tour/offerly.mp4" onError={() => setFailed(true)}>
+        <track kind="captions" src="/tour/captions.vtt" srcLang="en" label="English"/>
+      </video>
+      {failed && <a href="/tour/offerly.mp4">Open video directly <FiArrowUpRight/></a>}
+    </dialog>
+  </div>;
+}
+
 export default function Home(){
   return <div className="home">
     <nav aria-label="Main">
       <Link to="/" className="landing-brand"><img src="/offerly.svg" width="34" height="34" alt=""/>Offerly</Link>
-      <div><a href="#how-it-works">How it works</a><a href="#features">Features</a><a href="#plans">Plans</a><a href="#extension">Extension</a><a href="#tutorial">Tutorial</a></div>
+      <div><a href="#how-it-works">How it works</a><a href="#features">Features</a><a href="#plans">Plans</a><a href="#extension">Extension</a></div>
       <Link to="/auth" className="landing-login">Log in <FiArrowRight/></Link>
     </nav>
     <main>
       <section className="landing-hero">
-        <h1>Your job search,<br/><span>all in one place.</span></h1>
-        <p>Find opportunities, save your applications, and track recruiting updates from one simple dashboard.</p>
-        <div className="landing-actions">
-          <Link to="/auth?mode=signup" className="landing-primary">Start for free <FiArrowRight/></Link>
-          <a href="#how-it-works"><FiPlayCircle/> Try the interactive demo</a>
+        <div>
+          <h1>Your job search,<br/><span>all in one place.</span></h1>
+          <p>Find opportunities, save your applications, and track recruiting updates from one simple dashboard.</p>
+          <div className="landing-actions">
+            <Link to="/auth?mode=signup" className="landing-primary">Start for free <FiArrowRight/></Link>
+            <a href="#how-it-works"><FiMousePointer/> Try the interactive demo</a>
+          </div>
         </div>
+        <ProductTour/>
       </section>
       <Preview/>
       <section className="landing-questions" aria-label="Common questions">
@@ -92,9 +128,6 @@ export default function Home(){
       <section id="extension">
         <div><FiChrome/><h2>Apply right in Chrome.</h2><p>Save a job, fill supported fields and check your answers on the employer’s site. You decide when to submit.</p>
           <a className="landing-primary" href={store} target="_blank" rel="noreferrer">Get the extension <FiArrowUpRight/></a>
-        </div>
-        <div id="tutorial"><h3><FiPlayCircle/> See Offerly in action</h3>
-          <iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/7RCoGj-yLs0" title="How to use Offerly" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>
         </div>
       </section>
       <section className="landing-end"><h2>Ready to get organized?</h2><p>Application tracking and manual networking are free.</p>

@@ -1,0 +1,37 @@
+{
+  "name": "promo-video",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "start": "remotion studio src/index.tsx",
+    "test": "tsc --noEmit",
+    "lint": "tsc --noEmit --noUnusedLocals",
+    "build": "remotion bundle src/index.tsx --out-dir=node_modules/.cache/promo-build",
+    "thumbnail": "remotion still src/index.tsx OfferlyThumbnail output/offerly-thumbnail.png --overwrite",
+    "launch": "remotion render src/index.tsx OfferlyLaunch output/offerly-launch.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=5 --jpeg-quality=96 --overwrite",
+    "short": "remotion render src/index.tsx OfferlyShort output/offerly-short.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=5 --jpeg-quality=96 --overwrite",
+    "recruiter": "remotion render src/index.tsx OfferlyRecruiter output/offerly-recruiter.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=5 --jpeg-quality=96 --overwrite",
+    "4k": "remotion render src/index.tsx OfferlyLaunch output/offerly-launch-4k.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=2 --scale=2 --jpeg-quality=96 --overwrite",
+    "review": "node scripts/review.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@remotion/cli": "4.0.551",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551",
+    "typescript": "7.1.2"
+  },
+  "private": true,
+  "devDependencies": {
+    "ffmpeg-static": "^5.3.0"
+  }
+}

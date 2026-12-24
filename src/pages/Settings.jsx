@@ -5,7 +5,7 @@ import TestBilling from "../components/TestBilling";
 // src/pages/Settings.jsx
 
 import { useEffectEvent, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/settings.css";
 import { supabase } from "../lib/supabaseClient";
 
@@ -19,6 +19,7 @@ const DEFAULT_PREFERENCES = {
 
 export default function Settings({ user: providedUser }) {
   const navigate = useNavigate();
+  const { hash } = useLocation();
 
   const [user, setUser] = useState(providedUser ?? null);
   const [displayName, setDisplayName] = useState("");
@@ -401,16 +402,15 @@ export default function Settings({ user: providedUser }) {
             </div>
           </div>
 
-          <nav className="settings-navigation">
-            <a href="#plans">Plans <span>Free + Pro</span></a>
-            <a href="#profile">Profile</a>
-            <a href="#data">Data & account</a>
+          <nav className="settings-navigation" aria-label="Settings sections">
+            <a href="#plans" aria-current={!hash || hash === "#plans" ? "location" : undefined}>Plans <span>Free + Pro</span></a>
+            <a href="#profile" aria-current={hash === "#profile" ? "location" : undefined}>Profile</a>
+            <a href="#data" aria-current={hash === "#data" ? "location" : undefined}>Data & account</a>
           </nav>
         </aside>
 
         <main className="settings-content">
           <Billing/>
-          <PolicyLinks/>
           <section
             id="profile"
             className="settings-card"
@@ -556,6 +556,7 @@ export default function Settings({ user: providedUser }) {
               </button>
             </div>
           </section>
+          <PolicyLinks/>
         </main>
       </div>
     </div>

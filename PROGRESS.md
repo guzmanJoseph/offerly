@@ -214,3 +214,11 @@ Versioned checkout idempotency keys and redeployed billing. Reproduced cached St
 Moved Plans first. Deployed free contact migration and offerly-connect. Free counts 10 distinct provider person keys across months, including outstanding reservations. Older completed attempts excluded. Pro unchanged. PGlite boundary and release checks passed. 81 tests passed, lint and build passed.
 
 Deployed 202612230005_pro_lookups. Pro has a separate per-user monthly allowance of 100 searches plus 100 reveal attempts. Free provider caps unchanged. PGlite checked 100 and rejected 101 for both operations with hosted limits. 81 tests, lint and build passed. FullEnrich public $55/1k benchmark gives $6.875 per fully used Pro allocation before fees, AI and overhead. Confirm embedded pricing before launch.
+
+## Homepage product tour
+- Added the narrated launch film to the homepage with a local WebP poster, on-demand 720 × 1280 MP4 and English captions. Preserved signup, the interactive demo and extension tutorial.
+- Chrome checks at 320, 390, 761, 850 and 1440 px confirmed no overflow or initial MP4 download, playback with audio enabled, 39 caption cues, pause on close and keyboard focus restoration. The first test run had a timing failure in inbox-ui. All 81 passed on rerun. Production build completed with a chunk size warning.
+- Local only. Hosted delivery and physical phone playback remain untested.
+
+## Homepage tutorial removal
+Removed the lower YouTube embed and Tutorial link. Chrome checks at 390 and 1440 px confirmed the extension link is centered and only the narrated tour remains. All 81 tests passed. Local only.

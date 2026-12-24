@@ -1,0 +1,8 @@
+node_modules/
+output/
+build/
+public/audio/*
+public/recordings/*
+public/screenshots/*
+!.gitkeep
+dist/

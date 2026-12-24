@@ -67,7 +67,7 @@
   .app-shell .sidebar .logo {display:block;font-size:24px}
   .app-shell .sidebar-nav {flex:0 1 auto;flex-direction:row;flex-wrap:wrap;justify-content:center;border-radius:28px;padding:6px;background:color-mix(in srgb,var(--surface) 80%,transparent);backdrop-filter:blur(16px);box-shadow:0 4px 16px #1425510b}
   .app-shell .sidebar .sidebar-nav a {border-radius:24px;padding:9px 12px;font-size:14px}
-  .app-shell .sidebar-nav a.active {background:var(--surface);color:var(--ink);font-weight:650;box-shadow:0 4px 12px #1425510c}
+  .app-shell .sidebar-nav a.active {background:color-mix(in srgb,var(--action) 12%,var(--surface));color:var(--action);font-weight:650}
   .app-shell .sidebar .sidebar-nav a span {display:inline}
   .app-shell .sidebar-nav a svg {display:none}
   .app-shell .logout-btn {margin:0;width:auto;white-space:nowrap}
