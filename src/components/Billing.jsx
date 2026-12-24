@@ -5,7 +5,7 @@ export default function Billing() {
   const [info, setInfo] = useState();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const enabled = import.meta.env.VITE_LIVE_BILLING === "true" || ["localhost","127.0.0.1"].includes(window.location.hostname);
+  const enabled = true;
   useEffect(() => {
     if (!enabled) return;
     let active = true;
